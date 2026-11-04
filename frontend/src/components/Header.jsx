@@ -1,4 +1,3 @@
-import React from 'react';
 
 export default function Header({ user, dbStatus, handleLogout, isDarkMode, setIsDarkMode }) {
   if (!user) return null;

@@ -41,12 +41,12 @@ export function useBuildLogs(token, fetchWithAuth, fetchBuilds, builds) {
   // Real-Time WebSocket Push Streaming
   useEffect(() => {
     if (!selectedBuildId) {
-      setLogs("");
-      return;
+      const resetTask = setTimeout(() => setLogs(""), 0);
+      return () => clearTimeout(resetTask);
     }
 
     // 1. Initial snapshot fetch
-    fetchLogs(selectedBuildId);
+    const fetchTask = setTimeout(() => fetchLogs(selectedBuildId), 0);
 
     // 2. Real-time Duplex WebSocket stream connection
     const socket = io({
@@ -55,7 +55,10 @@ export function useBuildLogs(token, fetchWithAuth, fetchBuilds, builds) {
       reconnectionAttempts: 5
     });
 
-    socket.emit('join-build', selectedBuildId);
+    socket.on('connect', () => {
+      socket.emit('join-build', selectedBuildId);
+      fetchLogs(selectedBuildId, true);
+    });
 
     socket.on('build-log', (data) => {
       if (data && (String(data.buildId) === String(selectedBuildId))) {
@@ -81,6 +84,7 @@ export function useBuildLogs(token, fetchWithAuth, fetchBuilds, builds) {
     }
 
     return () => {
+      clearTimeout(fetchTask);
       socket.emit('leave-build', selectedBuildId);
       socket.disconnect();
       if (interval) clearInterval(interval);
@@ -91,7 +95,8 @@ export function useBuildLogs(token, fetchWithAuth, fetchBuilds, builds) {
     if (selectedBuild) {
       const updated = builds.find(b => b.id === selectedBuild.id);
       if (updated && updated.status !== selectedBuild.status) {
-        setSelectedBuild(updated);
+        const task = setTimeout(() => setSelectedBuild(updated), 0);
+        return () => clearTimeout(task);
       }
     }
   }, [builds, selectedBuild]);

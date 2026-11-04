@@ -18,10 +18,20 @@ const previewRoutes = require('./routes/previews');
 const app = express();
 
 // Security & Middleware
-app.use(cors());
+const allowLocalOrigin = (origin, callback) => {
+  if (!origin) return callback(null, true);
+  try {
+    const url = new URL(origin);
+    if (url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) {
+      return callback(null, true);
+    }
+  } catch { /* Invalid origins are rejected below. */ }
+  callback(new Error('Only localhost browser origins are allowed.'));
+};
+app.use(cors({ origin: allowLocalOrigin }));
 
 // Static artifact serving
-app.use('/artifacts', express.static(path.join(__dirname, '../public/artifacts')));
+app.use('/artifacts', express.static(config.ARTIFACTS_DIR || path.join(__dirname, '../public/artifacts')));
 
 // Configure JSON parser to preserve rawBody for timing-safe HMAC signature verification
 app.use(
@@ -43,24 +53,31 @@ app.use(previewRoutes);
 // Root redirect to ensure SPA basename matching
 app.get('/', (req, res) => res.redirect('/ci/'));
 
-// Static frontend SPA serving with high-speed local browser caching
+// Static frontend serving for the local dashboard
 const frontendDistPath = path.join(__dirname, '../../frontend/dist');
 const fallbackDistPath = path.join(__dirname, '../public/dist');
 const distPath = require('fs').existsSync(frontendDistPath) ? frontendDistPath : fallbackDistPath;
 
-const staticCacheOptions = {
-  maxAge: '1y',
-  immutable: true,
-  setHeaders: (res, filePath) => {
-    // Service Worker, Manifest, and HTML should never be cached permanently to allow instantaneous updates
-    if (filePath.endsWith('index.html') || filePath.endsWith('sw.js') || filePath.endsWith('manifest.webmanifest')) {
-      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-    } else {
-      // Vite hashed bundles and static files are immutable and cached in client local disk/memory storage
-      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    }
+// Reload the current local bundle on each demo run.
+const staticCacheOptions = { maxAge: 0, etag: true };
+
+// Retire the service worker from earlier local builds. Existing registrations
+// receive this update even when they still control an old dashboard tab.
+app.get(['/ci/sw.js', '/sw.js'], (_req, res) => {
+  res.type('application/javascript').set('Cache-Control', 'no-store').send(`
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  const names = await caches.keys();
+  await Promise.all(names.filter(name => name.startsWith('magnus-') || name.startsWith('workbox-precache'))
+    .map(name => caches.delete(name)));
+  await self.registration.unregister();
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  for (const client of windows) {
+    if (new URL(client.url).pathname.startsWith('/ci')) await client.navigate(client.url);
   }
-};
+})()));
+  `);
+});
 
 app.use('/ci', express.static(distPath, staticCacheOptions));
 app.use(express.static(distPath, staticCacheOptions));
@@ -85,7 +102,7 @@ app.use(errorHandler);
 const initDB = require('./dbInit');
 
 // Bootstrap Server & DB Check
-const server = app.listen(config.PORT, () => {
+const server = app.listen(config.PORT, config.HOST, () => {
   logger.info(`MagnusCI API Gateway active on http://localhost:${config.PORT}`);
   
   initDB()
@@ -97,25 +114,18 @@ const server = app.listen(config.PORT, () => {
     });
 });
 
-// Socket.io + Redis Adapter Setup (Step 1 Implementation)
+// Local worker-to-gateway log/status bridge; one gateway process.
 const { Server } = require('socket.io');
-const { createAdapter } = require('@socket.io/redis-adapter');
 const { createClient } = require('redis');
 
 const io = new Server(server, {
-  cors: { origin: '*' }
+  cors: { origin: allowLocalOrigin }
 });
 
-const pubClient = createClient({ url: `redis://${process.env.REDIS_HOST || '127.0.0.1'}:${process.env.REDIS_PORT || 6379}` });
-const subClient = pubClient.duplicate();
+const logBridgeClient = createClient({ url: `redis://${config.REDIS_HOST}:${config.REDIS_PORT}` });
+logBridgeClient.on('error', err => logger.error('Local Redis log bridge error:', err));
 
-// Worker → Gateway log bridge subscriber
-const logBridgeClient = pubClient.duplicate();
-
-Promise.all([pubClient.connect(), subClient.connect(), logBridgeClient.connect()]).then(() => {
-  io.adapter(createAdapter(pubClient, subClient));
-  logger.info('⚡ Socket.io Redis adapter initialized for multi-pod scaling');
-
+logBridgeClient.connect().then(() => {
   // Subscribe to the channel the worker publishes live log chunks on
   logBridgeClient.subscribe('magnus:build-log', (message) => {
     try {
@@ -128,7 +138,7 @@ Promise.all([pubClient.connect(), subClient.connect(), logBridgeClient.connect()
     }
   });
 
-  // Subscribe to build-status updates from worker so UI polls are unnecessary
+  // Forward worker status updates; the UI also keeps a polling fallback.
   logBridgeClient.subscribe('magnus:build-status', (message) => {
     try {
       const data = JSON.parse(message);
@@ -144,7 +154,7 @@ Promise.all([pubClient.connect(), subClient.connect(), logBridgeClient.connect()
 
   logger.info('✅ Redis build-log and build-status bridge subscriptions active');
 }).catch(err => {
-  logger.error('Failed to initialize Redis Adapter for Socket.io:', err);
+  logger.error('Failed to initialize local Redis log bridge:', err);
 });
 
 // Socket.io Room Lifecycle for Real-Time Streaming
@@ -176,15 +186,22 @@ io.on('connection', (socket) => {
 app.set('io', io);
 
 // Graceful Shutdown Listener
-const gracefulShutdown = (signal) => {
-  logger.warn(`Received ${signal}. Initiating graceful gateway shutdown...`);
-  server.close(() => {
-    logger.info('HTTP Gateway Server closed.');
-    pool.end(() => {
-      logger.info('PostgreSQL Pool closed. Exiting process.');
-      process.exit(0);
-    });
-  });
+let shuttingDown = false;
+const gracefulShutdown = async (signal) => {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.warn(`Received ${signal}. Stopping the local gateway...`);
+  const deadline = setTimeout(() => process.exit(1), 5000);
+  deadline.unref();
+  io.close();
+  if (logBridgeClient.isOpen) logBridgeClient.destroy();
+  try {
+    await pool.end();
+    process.exit(0);
+  } catch (error) {
+    logger.error('Local gateway shutdown failed:', error);
+    process.exit(1);
+  }
 };
 
 process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));

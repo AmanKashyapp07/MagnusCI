@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const previewService = require('../services/previewService');
+const config = require('../config/env');
 
 const router = express.Router();
 
@@ -11,17 +12,18 @@ const router = express.Router();
  */
 router.get('/api/builds/:id/preview', (req, res) => {
   const buildId = req.params.id;
+  if (!/^\d+$/.test(buildId)) return res.status(400).json({ error: 'Invalid build ID' });
   const preview = previewService.getPreview(buildId);
 
   if (!preview) {
     return res.status(404).json({
-      deployed: false,
+      available: false,
       message: `No active preview environment found for build #${buildId}.`
     });
   }
 
   res.json({
-    deployed: true,
+    available: true,
     buildId: preview.buildId,
     previewUrl: preview.previewUrl,
     totalFiles: preview.totalFiles,
@@ -35,17 +37,21 @@ router.get('/api/builds/:id/preview', (req, res) => {
  */
 router.use('/preview/:buildId', (req, res) => {
   const buildId = req.params.buildId;
+  if (!/^\d+$/.test(buildId)) return res.status(400).send('Invalid build ID');
   const rawSubPath = req.path.replace(/^\//, '');
   const subPath = rawSubPath || 'index.html';
   const preview = previewService.getPreview(buildId);
 
-  const baseDir = preview?.targetDir || path.join('/tmp/magnus-previews', `build-${buildId}`);
+  const baseDir = preview?.targetDir || path.join(config.PREVIEWS_DIR, `build-${buildId}`);
 
   if (!fs.existsSync(baseDir)) {
     return res.status(404).send('<h3>404: Preview environment not found or expired.</h3>');
   }
 
-  let requestedFile = path.join(baseDir, subPath);
+  let requestedFile = path.resolve(baseDir, subPath);
+  if (requestedFile !== baseDir && !requestedFile.startsWith(baseDir + path.sep)) {
+    return res.status(400).send('Invalid preview path');
+  }
 
   // Directory request -> index.html
   if (fs.existsSync(requestedFile) && fs.statSync(requestedFile).isDirectory()) {
@@ -62,7 +68,7 @@ router.use('/preview/:buildId', (req, res) => {
     return res.sendFile(requestedFile);
   }
 
-  res.status(404).send('<h3>404: index.html not found in preview deployment.</h3>');
+  res.status(404).send('<h3>404: index.html not found in local preview.</h3>');
 });
 
 module.exports = router;

@@ -1,7 +1,7 @@
 const logger = require('../utils/logger');
 
 /**
- * Global Enterprise Error Handler Middleware
+ * Shared HTTP error handler
  */
 const errorHandler = (err, req, res, _next) => {
   logger.error(`Unhandled Request Error at ${req.method} ${req.originalUrl}: ${err.message}`, err);

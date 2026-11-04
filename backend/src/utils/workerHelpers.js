@@ -5,12 +5,9 @@
  * log database persistence, and backwards-compatible delegate interfaces.
  */
 
-const Docker = require('dockerode');
 const path = require('path');
 const fs = require('fs').promises;
 const pool = require('../db');
-const { pullImage } = require('../pipeline/stageRunner');
-const { extractTestSummary, extractDetailedTestResults, handleRevertCommit } = require('../pipeline/autoRevertService');
 const { harvestArtifacts } = require('../pipeline/artifactService');
 
 // Terminal Styling Tokens
@@ -185,11 +182,7 @@ module.exports = {
   logEngine,
   logSuccess,
   logError,
-  pullImage,
   saveLogs,
   detectProjectContext,
-  extractTestSummary,
-  extractDetailedTestResults,
-  handleRevertCommit,
   harvestArtifacts
 };

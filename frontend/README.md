@@ -1,16 +1,15 @@
-# React + Vite
+# MagnusCI local dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React/Vite dashboard for the localhost interview demo. Use `npm start` at repository root to start the API, worker and dashboard together.
 
-Currently, two official plugins are available:
+```sh
+npm ci
+npm run dev       # http://127.0.0.1:5173/ci/
+npm run build     # local dashboard bundle served by the API at /ci/
+npm run preview   # local preview with API/socket/static-output proxies
+npm run lint
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The development/preview servers bind to loopback and proxy backend requests to `127.0.0.1:5001`. Use Interviewer Demo Access to enter without GitHub credentials. There is no PWA registration, cloud runner, hosted endpoint or object-store integration in this dashboard.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+A Vite build is still needed for the single-port local dashboard. Vite may label that command a “production” build in its standard output; it compiles local static assets and does not deploy them anywhere.

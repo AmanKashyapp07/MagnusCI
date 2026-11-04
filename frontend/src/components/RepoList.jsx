@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 export default function RepoList({ repos, selectedRepo, setSelectedRepo, onDeleteRepo, onTriggerBuild }) {
   const [currentPage, setCurrentPage] = useState(1);

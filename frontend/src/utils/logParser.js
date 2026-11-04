@@ -16,6 +16,8 @@ function stripAnsi(str) {
     return ansiMemoCache.get(str);
   }
 
+  // ANSI control bytes are intentional terminal protocol markers.
+  // eslint-disable-next-line no-control-regex
   const clean = str.replace(/[\u001b\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]/g, '');
   if (ansiMemoCache.size >= MAX_MEMO_ENTRIES) {
     const firstKey = ansiMemoCache.keys().next().value;
@@ -59,11 +61,13 @@ function processRawLines(rawLogs) {
 
 function cleanLogLine(line) {
   // Remove `[HH:MM:SS]` time prefix and `[STAGE]` tags from the start of the line for UI cleanliness
+  // eslint-disable-next-line no-control-regex
   let cleanLine = line.replace(/^(?:\u001b\[[0-9;]*m)?\[\d{2}:\d{2}:\d{2}\](?:\u001b\[[0-9;]*m)?\s*/, '');
+  // eslint-disable-next-line no-control-regex
   cleanLine = cleanLine.replace(/^(?:\u001b\[[0-9;]*m)?\[[A-Z0-9_-]+\](?:\u001b\[[0-9;]*m)?\s*/i, '');
   
-  // Strip all emojis and symbol icons for clean enterprise output
-  cleanLine = cleanLine.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{1F900}-\u{1F9FF}\u{2300}-\u{23FF}✔❌✅⚡🚀✨🔒🐳📦🛠️]/gu, '');
+  // Strip all emojis and symbol icons for readable terminal output
+  cleanLine = cleanLine.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{1F900}-\u{1F9FF}\u{2300}-\u{23FF}✔❌✅⚡🚀✨🔒🐳📦🛠\uFE0F]/gu, '');
   
   return cleanLine.replace(/\s+/g, ' ').trimStart();
 }
@@ -141,7 +145,7 @@ function parseLogsIntoSteps(rawLogs, buildStatus) {
       }
     } else if ((plainLine.includes('Captured') && plainLine.includes('build artifact')) || plainLine.includes('[ARTIFACTS]') || plainLine.includes('Gathering build artifacts')) {
       systemEndSteps.artifacts.lines.push(cleanLogLine(line));
-    } else if (plainLine.includes('Pruning operational file tree') || plainLine.includes('fully executed and finished context') || plainLine.includes('Pruned operational') || plainLine.includes('Teardown') || plainLine.includes('finished context routines') || plainLine.includes('DAG pipeline session finished') || plainLine.includes('Auto-revert')) {
+    } else if (plainLine.includes('Pruning operational file tree') || plainLine.includes('fully executed and finished context') || plainLine.includes('Pruned operational') || plainLine.includes('Teardown') || plainLine.includes('finished context routines') || plainLine.includes('DAG pipeline session finished')) {
       systemEndSteps.cleanup.lines.push(cleanLogLine(line));
     } else {
       if (lastActiveStage && dynamicStages[lastActiveStage]) {
@@ -292,7 +296,7 @@ function parseLogsIntoSteps(rawLogs, buildStatus) {
   return steps.filter(s => s.lines.length > 0 || ['setup_workspace', 'env_detect', 'cleanup'].includes(s.id));
 }
 
-module.exports = {
+export {
   stripAnsi,
   parseLogsIntoSteps
 };

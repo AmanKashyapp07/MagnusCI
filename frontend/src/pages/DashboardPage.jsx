@@ -21,10 +21,6 @@ import Footer from "../components/Footer";
 import ToastNotification from "../components/ToastNotification";
 
 export default function DashboardPage({ token, user, fetchWithAuth, handleLogout }) {
-  if (!token) {
-    return <Navigate to="/login" replace />;
-  }
-
   const { toast, setToast, showToast } = useToast();
 
   const {
@@ -105,6 +101,10 @@ export default function DashboardPage({ token, user, fetchWithAuth, handleLogout
     return Math.round((success / completed.length) * 100);
   }, [builds]);
 
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
   return (
     <div className={`min-h-screen relative overflow-hidden flex flex-col ${isDarkMode ? 'dark' : ''}`}>
       {/* Ambient Background Glows */}
@@ -149,6 +149,7 @@ export default function DashboardPage({ token, user, fetchWithAuth, handleLogout
           {/* Right Column: Build Executions & Log Streams */}
           <section className="lg:col-span-5 h-full min-h-[500px]">
             <BuildHistory
+              key={`${selectedRepo?.id ?? "all"}:${filteredBuilds.length}`}
               filteredBuilds={filteredBuilds}
               selectedRepo={selectedRepo}
               setSelectedRepo={setSelectedRepo}

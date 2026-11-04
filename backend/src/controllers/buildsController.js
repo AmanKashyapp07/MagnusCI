@@ -3,6 +3,7 @@ const buildQueue = require('../queue');
 const webhookRepository = require('../repositories/webhookRepository');
 const repositoryRepository = require('../repositories/repositoryRepository');
 const repoService = require('../services/repoService');
+const { createDemoWorkspace } = require('../services/demoWorkspace');
 
 class BuildsController {
   async getBuilds(req, res, next) {
@@ -46,6 +47,11 @@ class BuildsController {
       const owner = parsed ? parsed.owner : 'user';
       const repoName = repository.name;
 
+      // The seeded demo runs from local files and never clones its placeholder URL.
+      const overrideWorkspacePath = repository.github_url === 'https://github.com/local/magnus-ci-demo'
+        ? await createDemoWorkspace()
+        : undefined;
+
       await buildQueue.add('run-build', {
         buildId: build.id,
         repoId: repository.id,
@@ -55,7 +61,8 @@ class BuildsController {
         commitHash,
         branchName,
         repoName,
-        owner
+        owner,
+        overrideWorkspacePath
       });
 
       const io = req.app.get('io');

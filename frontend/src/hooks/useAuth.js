@@ -49,7 +49,8 @@ export function useAuth() {
 
   useEffect(() => {
     if (token) {
-      fetchUser();
+      const task = setTimeout(fetchUser, 0);
+      return () => clearTimeout(task);
     }
   }, [token, fetchUser]);
 

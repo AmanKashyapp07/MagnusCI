@@ -5,11 +5,17 @@ const userService = require('../services/userService');
 
 class AuthController {
   initiateGithubLogin(req, res) {
-    const githubAuthUrl = `https://github.com/login/oauth/authorize?client_id=${config.GITHUB_CLIENT_ID}&scope=repo%20admin:repo_hook%20repo:status%20read:user&prompt=consent`;
+    if (!config.GITHUB_CLIENT_ID || !config.GITHUB_CLIENT_SECRET) {
+      return res.status(503).json({ error: 'Optional GitHub login is not configured. Use local demo access.' });
+    }
+    const githubAuthUrl = `https://github.com/login/oauth/authorize?client_id=${config.GITHUB_CLIENT_ID}&scope=read:user&prompt=consent`;
     res.redirect(githubAuthUrl);
   }
 
   async handleGithubCallback(req, res, next) {
+    if (!config.GITHUB_CLIENT_ID || !config.GITHUB_CLIENT_SECRET) {
+      return res.status(503).json({ error: 'Optional GitHub login is not configured. Use local demo access.' });
+    }
     const { code } = req.query;
 
     if (!code) {
@@ -79,7 +85,7 @@ class AuthController {
       let username = 'Interviewer';
       let avatarUrl = 'https://github.com/ghost.png';
 
-      const existingUser = await pool.query("SELECT id, username, avatar_url FROM users ORDER BY id ASC LIMIT 1");
+      const existingUser = await pool.query("SELECT id, username, avatar_url FROM users WHERE github_id = 'demo_interviewer' LIMIT 1");
       if (existingUser.rows.length > 0) {
         userId = existingUser.rows[0].id;
         username = existingUser.rows[0].username;

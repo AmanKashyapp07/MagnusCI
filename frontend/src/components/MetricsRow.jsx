@@ -1,4 +1,3 @@
-import React from 'react';
 
 export default function MetricsRow({ reposCount, buildsCount, activeRunners, successRate }) {
   return (

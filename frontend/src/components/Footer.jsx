@@ -9,7 +9,7 @@ export default function Footer({ repos = [], builds = [], dbStatus, dbTime }) {
               Magnus<span className="text-[var(--accent)] italic">CI</span>
             </h1>
             <p className="text-sm text-[var(--text-secondary)] leading-relaxed max-w-[200px]">
-              Automated pipeline orchestration for modern engineering teams.
+              Local CI/CD pipeline execution for interview demonstrations.
             </p>
             <div className="flex items-center gap-2 w-fit px-3 py-1.5 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
               <span className="relative flex h-1.5 w-1.5">
@@ -17,7 +17,7 @@ export default function Footer({ repos = [], builds = [], dbStatus, dbTime }) {
                 <span className={`relative inline-flex rounded-full h-1.5 w-1.5 ${dbStatus === "connected" ? "bg-[var(--status-success)]" : "bg-[var(--status-failed)]"}`} />
               </span>
               <span className="text-[10px] font-medium text-[var(--text-secondary)] uppercase tracking-widest">
-                {dbStatus === "connected" ? "Systems Operational" : "Degraded"}
+                {dbStatus === "connected" ? "Database Connected" : "Degraded"}
               </span>
             </div>
           </div>
@@ -52,7 +52,7 @@ export default function Footer({ repos = [], builds = [], dbStatus, dbTime }) {
             <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)]">Tech Stack</h3>
             <div className="flex flex-wrap gap-2">
               {[
-                "Node.js", "PostgreSQL", "BullMQ", "Kubernetes", "React", "OAuth", "MinIO"
+                "Node.js", "PostgreSQL", "Redis", "BullMQ", "Docker", "React"
               ].map((label) => (
                 <span
                   key={label}
@@ -66,13 +66,10 @@ export default function Footer({ repos = [], builds = [], dbStatus, dbTime }) {
 
           {/* Pipeline health column */}
           <div className="flex flex-col gap-4">
-            <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)]">Pipeline Health</h3>
+            <h3 className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-primary)]">Database Health</h3>
             <div className="flex flex-col gap-3">
               {[
-                { label: "Webhook Listener", ok: dbStatus === "connected" },
                 { label: "Database Connection", ok: dbStatus === "connected" },
-                { label: "Build Queue", ok: true },
-                { label: "K8s Runtime", ok: true },
               ].map(({ label, ok }) => (
                 <div key={label} className="flex items-center gap-2">
                   <div className={`w-2 h-2 rounded-full shrink-0 ${ok ? "bg-[var(--status-success)]" : "bg-[var(--status-failed)]"}`} />
@@ -97,7 +94,7 @@ export default function Footer({ repos = [], builds = [], dbStatus, dbTime }) {
                 By default, MagnusCI detects your language and automatically provisions a test container. For complex microservices, you can override this behavior by placing a <code className="px-1.5 py-0.5 bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded font-mono text-[var(--text-primary)]">magnus-ci.json</code> file at the root of your repository.
               </p>
               <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                The Execution Engine parses this configuration as a <strong className="text-[var(--text-primary)]">Directed Acyclic Graph (DAG)</strong>. It maps dependencies via the <code className="font-mono bg-[var(--bg-secondary)] px-1 py-0.5 rounded border border-[var(--border-subtle)] text-[var(--text-primary)]">"needs"</code> array and automatically spawns isolated Kubernetes Jobs to execute independent stages concurrently.
+                The Execution Engine parses this configuration as a <strong className="text-[var(--text-primary)]">Directed Acyclic Graph (DAG)</strong>. It maps dependencies via the <code className="font-mono bg-[var(--bg-secondary)] px-1 py-0.5 rounded border border-[var(--border-subtle)] text-[var(--text-primary)]">"needs"</code> array and runs dependency-ready stages through the local worker and Docker Engine.
               </p>
             </div>
             <div className="flex-1 w-full bg-[var(--bg-secondary)] rounded-xl border border-[var(--border-subtle)] p-5 shadow-sm">
@@ -138,7 +135,7 @@ export default function Footer({ repos = [], builds = [], dbStatus, dbTime }) {
             )}
             <span className="inline-flex items-center gap-2 text-[10px] font-bold tracking-widest text-[var(--text-secondary)] px-3 py-1.5 rounded-full border border-[var(--border-subtle)]">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-running)] animate-pulse" />
-              DAEMON RUNNING
+              LOCAL DEMO
             </span>
           </div>
         </div>
