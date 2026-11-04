@@ -1,7 +1,7 @@
 const buildQueue = require('../queue');
-const logger = require('../utils/logger');
 const repoService = require('../services/repoService');
 const webhookRepository = require('../repositories/webhookRepository');
+const { createDemoWorkspace } = require('../services/demoWorkspace');
 
 class WebhooksController {
   async handleGithubWebhook(req, res, next) {
@@ -10,17 +10,6 @@ class WebhooksController {
 
     if (eventType !== 'push') {
       return res.status(200).json({ message: `Webhook received. Ignored event type: ${eventType}` });
-    }
-
-    const headCommit = payload.head_commit;
-    if (headCommit && (
-      headCommit.author?.name === 'Magnus CI' ||
-      headCommit.committer?.name === 'Magnus CI' ||
-      headCommit.author?.email === 'ci@magnus.internal' ||
-      headCommit.committer?.email === 'ci@magnus.internal'
-    )) {
-      logger.info('Ignoring push event triggered by Magnus CI auto-revert loop circuit breaker.');
-      return res.status(200).json({ message: 'Ignored commit pushed by Magnus CI to prevent infinite loops.' });
     }
 
     try {
@@ -54,6 +43,10 @@ class WebhooksController {
         ? payload.ref.replace('refs/heads/', '')
         : 'main';
 
+      const overrideWorkspacePath = normalizedUrl === 'https://github.com/local/magnus-ci-demo'
+        ? await createDemoWorkspace()
+        : undefined;
+
       await buildQueue.add('run-build', {
         buildId,
         repoId,
@@ -63,7 +56,8 @@ class WebhooksController {
         commitHash,
         branchName,
         repoName,
-        owner
+        owner,
+        overrideWorkspacePath
       });
 
       res.status(202).json({

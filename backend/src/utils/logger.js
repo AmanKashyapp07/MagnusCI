@@ -1,5 +1,5 @@
 /**
- * Enterprise Structured Logger Utility
+ * Local application logger
  * Provides standardized timestamped logging across gateway & worker daemons.
  */
 const logger = {

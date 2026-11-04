@@ -12,7 +12,7 @@ const logger = require('./logger');
 class WorkspaceAllocator {
   constructor(options = {}) {
     this.ramDiskPath = options.ramDiskPath || '/dev/shm';
-    this.fallbackPath = options.fallbackPath || process.env.HOST_WORKSPACE_PATH || '/tmp';
+    this.fallbackPath = options.fallbackPath || '/tmp';
     this.minFreeRamBytes = options.minFreeRamBytes || 256 * 1024 * 1024; // 256MB minimum headroom
   }
 

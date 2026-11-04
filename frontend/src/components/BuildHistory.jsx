@@ -1,18 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 export default function BuildHistory({
   filteredBuilds,
   selectedRepo,
   setSelectedRepo,
-  setSelectedBuild,
-  getStatusBadgeClass
+  setSelectedBuild
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 5;
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [selectedRepo?.id, filteredBuilds.length]);
 
   const totalPages = Math.ceil(filteredBuilds.length / pageSize);
   const activePage = Math.min(currentPage, Math.max(totalPages, 1));
@@ -66,7 +61,7 @@ export default function BuildHistory({
             <p className="text-sm text-[var(--text-secondary)]">
               {selectedRepo 
                 ? `No execution history found for ${selectedRepo.name}.` 
-                : "Push to origin to trigger pipeline stream."}
+                : "Run the local demo repository to view an execution."}
             </p>
           </div>
         ) : (

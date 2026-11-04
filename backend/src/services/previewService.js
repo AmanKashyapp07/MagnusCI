@@ -2,25 +2,26 @@ const fs = require('fs').promises;
 const fsSync = require('fs');
 const path = require('path');
 const logger = require('../utils/logger');
+const config = require('../config/env');
 
 class PreviewService {
   constructor(options = {}) {
-    this.previewBaseDir = options.previewBaseDir || '/tmp/magnus-previews';
+    this.previewBaseDir = options.previewBaseDir || config.PREVIEWS_DIR;
     this.defaultTTLMs = options.defaultTTLMs || 24 * 60 * 60 * 1000; // 24 hours
     this.previewMetadata = new Map();
   }
 
   /**
-   * Discovers and deploys frontend build artifacts (dist, build, public, out)
-   * into an isolated preview environment.
+   * Discovers and copies frontend build artifacts (dist, build, public, out)
+   * into a local static preview directory.
    * 
    * @param {number|string} buildId - Build identifier
    * @param {string} workspacePath - Path to build workspace
-   * @returns {Promise<{ deployed: boolean, previewUrl: string, totalFiles: number, totalBytes: number }>}
+   * @returns {Promise<{ available: boolean, previewUrl: string, totalFiles: number, totalBytes: number }>}
    */
-  async deployPreview(buildId, workspacePath) {
+  async createPreview(buildId, workspacePath) {
     if (!workspacePath || !fsSync.existsSync(workspacePath)) {
-      return { deployed: false, previewUrl: null, totalFiles: 0, totalBytes: 0 };
+      return { available: false, previewUrl: null, totalFiles: 0, totalBytes: 0 };
     }
 
     const candidateFolders = ['dist', 'build', 'public', 'out'];
@@ -35,7 +36,7 @@ class PreviewService {
     }
 
     if (!sourceDir) {
-      return { deployed: false, previewUrl: null, totalFiles: 0, totalBytes: 0 };
+      return { available: false, previewUrl: null, totalFiles: 0, totalBytes: 0 };
     }
 
     const targetDir = path.join(this.previewBaseDir, `build-${buildId}`);
@@ -53,15 +54,17 @@ class PreviewService {
       targetDir,
       totalFiles: stats.totalFiles,
       totalBytes: stats.totalBytes,
-      deployedAt: Date.now(),
+      createdAt: Date.now(),
       expiresAt: Date.now() + this.defaultTTLMs
     };
 
     this.previewMetadata.set(String(buildId), metadata);
-    logger.info(`Live preview deployed for build #${buildId} at ${previewUrl} (${stats.totalFiles} files, ${Math.round(stats.totalBytes / 1024)} KB)`);
+    // The gateway and worker are separate processes; share metadata on disk.
+    await fs.writeFile(path.join(this.previewBaseDir, `build-${buildId}.json`), JSON.stringify(metadata));
+    logger.info(`Local preview available for build #${buildId} at ${previewUrl} (${stats.totalFiles} files, ${Math.round(stats.totalBytes / 1024)} KB)`);
 
     return {
-      deployed: true,
+      available: true,
       previewUrl,
       totalFiles: stats.totalFiles,
       totalBytes: stats.totalBytes
@@ -72,11 +75,19 @@ class PreviewService {
    * Retrieves preview metadata for a build.
    */
   getPreview(buildId) {
-    const meta = this.previewMetadata.get(String(buildId));
+    if (!/^\d+$/.test(String(buildId))) return null;
+    let meta = this.previewMetadata.get(String(buildId));
+    if (!meta) {
+      try {
+        meta = JSON.parse(fsSync.readFileSync(path.join(this.previewBaseDir, `build-${buildId}.json`), 'utf8'));
+        if (meta.targetDir !== path.join(this.previewBaseDir, `build-${buildId}`)) return null;
+        this.previewMetadata.set(String(buildId), meta);
+      } catch { return null; }
+    }
     if (!meta) return null;
 
     if (Date.now() > meta.expiresAt) {
-      this.deletePreview(buildId);
+      this.deletePreview(buildId).catch(error => logger.warn('Expired preview cleanup failed:', error.message));
       return null;
     }
     return meta;
@@ -137,6 +148,7 @@ class PreviewService {
     const targetDir = meta?.targetDir || path.join(this.previewBaseDir, `build-${buildId}`);
     
     this.previewMetadata.delete(String(buildId));
+    await fs.rm(path.join(this.previewBaseDir, `build-${buildId}.json`), { force: true });
     if (fsSync.existsSync(targetDir)) {
       await fs.rm(targetDir, { recursive: true, force: true });
       logger.info(`Pruned preview environment for build #${buildId}`);

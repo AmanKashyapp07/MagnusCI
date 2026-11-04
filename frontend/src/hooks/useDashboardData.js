@@ -63,11 +63,14 @@ export function useDashboardData(token, fetchWithAuth, showToast) {
   }, [token, fetchWithAuth]);
 
   useEffect(() => {
-    checkHealth();
-    if (token) {
-      fetchRepos();
-      fetchBuilds();
-    }
+    const task = setTimeout(() => {
+      checkHealth();
+      if (token) {
+        fetchRepos();
+        fetchBuilds();
+      }
+    }, 0);
+    return () => clearTimeout(task);
   }, [token, checkHealth, fetchRepos, fetchBuilds]);
 
   useEffect(() => {
@@ -155,7 +158,7 @@ export function useDashboardData(token, fetchWithAuth, showToast) {
       } else {
         showToast(data.error || "Failed to trigger pipeline.", "error");
       }
-    } catch (err) {
+    } catch {
       showToast("Network error triggering pipeline.", "error");
     }
   };

@@ -36,17 +36,7 @@ class RepositoriesController {
     }
   }
 
-  async syncWebhook(req, res, next) {
-    try {
-      const repo = await repoService.syncWebhook(req.params.id, req.user.id);
-      if (!repo) {
-        return res.status(404).json({ error: 'Repository not found or unauthorized' });
-      }
-      res.json({ message: 'Webhook synchronized with GitHub successfully' });
-    } catch (error) {
-      next(error);
-    }
-  }
+
 }
 
 module.exports = new RepositoriesController();

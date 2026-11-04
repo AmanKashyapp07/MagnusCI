@@ -1,6 +1,5 @@
-export const API_BASE = window.location.origin.includes("localhost:5173")
-  ? "http://localhost:5001/api"
-  : "/api";
+// Both the gateway and Vite proxy expose the API on the current local origin.
+export const API_BASE = "/api";
 
 export const HEALTH_POLL_INTERVAL_MS = 3000;
 export const LOGS_POLL_INTERVAL_MS = 2000;

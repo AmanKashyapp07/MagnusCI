@@ -1,4 +1,3 @@
-import React from 'react';
 
 const parseMetrics = (metrics) => {
   if (!metrics) return [];

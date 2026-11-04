@@ -1,5 +1,5 @@
 /**
- * MagnusCI Production Artifact Harvesting Service
+ * MagnusCI Local Artifact Harvesting Service
  * 
  * Scans build workspaces to harvest test coverage reports (Jest/lcov, Python htmlcov)
  * and compiled application binaries (.jar, .war, .zip, executables).
@@ -8,6 +8,7 @@
 const path = require('path');
 const fs = require('fs').promises;
 const logger = require('../utils/logger');
+const config = require('../config/env');
 
 /**
  * Scans a completed build workspace and copies generated artifacts to static public storage.
@@ -18,7 +19,7 @@ const logger = require('../utils/logger');
  */
 async function harvestArtifacts(workspacePath, buildId) {
   const artifacts = [];
-  const publicArtifactsDir = path.join(__dirname, '../../public/artifacts', String(buildId));
+  const publicArtifactsDir = path.join(config.ARTIFACTS_DIR, String(buildId));
   await fs.mkdir(publicArtifactsDir, { recursive: true });
 
   const fileExists = async (p) => {

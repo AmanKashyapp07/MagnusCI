@@ -31,6 +31,7 @@ const path = require('path');
 const { exec } = require('child_process');
 const util = require('util');
 const execPromise = util.promisify(exec);
+const envConfig = require('../config/env');
 
 //------------------------------------------------------------------------------
 // Cache Configuration Schema
@@ -163,7 +164,7 @@ async function restoreCache(workspacePath, language, repoId) {
   }
 
   // 3. Check if tarball exists
-  const cachesDir = path.join(__dirname, '../../caches/tarballs');
+  const cachesDir = envConfig.CACHE_DIR;
   await fs.mkdir(cachesDir, { recursive: true });
   const cacheFileName = `${repoId}-${language.replace(/[^a-zA-Z0-9]/g, '_')}-${hash}.tar.gz`;
   const cacheFilePath = path.join(cachesDir, cacheFileName);
@@ -226,7 +227,7 @@ async function saveCache(workspacePath, language, repoId, hash) {
     return { success: false, reason: 'folder_not_found', message: `Dependency folder '${config.folder}' not found. Skipping cache save.` };
   }
 
-  const cachesDir = path.join(__dirname, '../../caches/tarballs');
+  const cachesDir = envConfig.CACHE_DIR;
   await fs.mkdir(cachesDir, { recursive: true });
   const cacheFileName = `${repoId}-${language.replace(/[^a-zA-Z0-9]/g, '_')}-${hash}.tar.gz`;
   const cacheFilePath = path.join(cachesDir, cacheFileName);

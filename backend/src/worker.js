@@ -11,7 +11,6 @@ const config = require('./config/env');
 const { parseDAG, executeDAG } = require('./utils/dag');
 const { validatePipelineStages, hasCycle } = require('./utils/dag');
 const { saveCache, restoreCache } = require('./utils/cache');
-const { updateGitHubStatus } = require('./utils/githubStatus');
 const {
   styles,
   logWorker,
@@ -20,11 +19,9 @@ const {
   logError,
   saveLogs,
   detectProjectContext,
-  handleRevertCommit,
   harvestArtifacts
 } = require('./utils/workerHelpers');
 const previewService = require('./services/previewService');
-const githubPrBot = require('./utils/githubPrBot');
 
 // ── Redis publisher for live log streaming ────────────────────────────────────
 // This publishes build-log chunks and build-status changes to the Redis channel
@@ -45,7 +42,8 @@ pubRedis.on('error', (err) => {
  */
 const publishLog = (buildId, chunk) => {
   try {
-    pubRedis.publish('magnus:build-log', JSON.stringify({ buildId: String(buildId), log: chunk }));
+    pubRedis.publish('magnus:build-log', JSON.stringify({ buildId: String(buildId), log: chunk }))
+      .catch(error => logError('Could not publish live log:', error));
   } catch (e) {
     // Non-fatal — log still persisted to DB
   }
@@ -56,7 +54,8 @@ const publishLog = (buildId, chunk) => {
  */
 const publishStatus = (buildId, status) => {
   try {
-    pubRedis.publish('magnus:build-status', JSON.stringify({ buildId: String(buildId), status }));
+    pubRedis.publish('magnus:build-status', JSON.stringify({ buildId: String(buildId), status }))
+      .catch(error => logError('Could not publish build status:', error));
   } catch (e) {
     // Non-fatal
   }
@@ -236,22 +235,19 @@ const worker = new Worker('build-queue', async (job) => {
   const branchName = job.data.branchName || 'main';
   const repositoryId = job.data.repositoryId || job.data.repoId;
   // When set, the worker skips git clone and uses this pre-staged path directly.
-  // Used by demo-trigger.js to avoid network dependency during presentations.
+  // Used by local CLI/dashboard/webhook demos to avoid a network clone.
   const overrideWorkspacePath = job.data.overrideWorkspacePath || null;
   
   let repoName = job.data.repoName;
-  let owner = job.data.owner;
 
   if (!repoName && githubUrl) {
     const parts = githubUrl.replace(/\.git$/, '').split('/');
     repoName = parts[parts.length - 1] || 'repository';
-    owner = parts[parts.length - 2] || 'user';
   }
 
   logWorker(`Job Picked Up | Build ID: ${buildId}`);
   logWorker(`Repo: ${githubUrl} @ [${commitHash?.slice(0, 7)}]`);
 
-  const targetUrl = `${config.FRONTEND_URL}/ci/dashboard`;
   let workspacePath = null;
   let buildLogs = '';
   let activeContainers = {};
@@ -269,13 +265,8 @@ const worker = new Worker('build-queue', async (job) => {
     buildLogs += logEngine(`Job #${buildId} started for repository ${repoName} (${branchName}).\n`);
     await saveLogs(buildId, buildLogs);
 
-    // 2. Set GitHub Commit Status to Pending
-    if (owner && repoName && commitHash) {
-      await updateGitHubStatus(owner, repoName, commitHash, 'pending', 'Pipeline execution underway...', targetUrl);
-    }
-
     // 3. Prepare workspace path
-    const baseWorkspace = process.env.HOST_WORKSPACE_PATH || '/tmp';
+    const baseWorkspace = '/tmp';
 
     if (overrideWorkspacePath) {
       // Demo / local trigger: workspace already staged, skip network clone.
@@ -328,7 +319,7 @@ const worker = new Worker('build-queue', async (job) => {
     try {
       logWorker(`Resolving dependency caching strategy...`);
       const cacheRes = await restoreCache(workspacePath, language, repositoryId);
-      cacheHash = cacheRes.cacheHash;
+      cacheHash = cacheRes.hash;
       logWorker(`Cache result: ${cacheRes.message}`);
       buildLogs += logEngine(`Dependency cache: ${cacheRes.message}\n`);
       await saveLogs(buildId, buildLogs);
@@ -447,10 +438,6 @@ const worker = new Worker('build-queue', async (job) => {
       logSuccess(`Build ID: ${buildId} completed with status SUCCESS.`);
       publishStatus(buildId, 'SUCCESS');
 
-      if (owner && repoName && commitHash) {
-        await updateGitHubStatus(owner, repoName, commitHash, 'success', 'All pipeline stages passed cleanly.', targetUrl);
-      }
-
       // Save dependency cache
       if (cacheHash) {
         try {
@@ -485,24 +472,6 @@ const worker = new Worker('build-queue', async (job) => {
 
     publishStatus(buildId, 'FAILED');
 
-    if (owner && repoName && commitHash) {
-      try {
-        await updateGitHubStatus(owner, repoName, commitHash, 'failure', `Pipeline failed: ${err.message.slice(0, 50)}`, targetUrl);
-      } catch (ghErr) {
-        logError(`Failed to update GitHub status:`, ghErr);
-      }
-    }
-
-    // Trigger Auto-Revert on main branch failures
-    if (branchName === 'main' || branchName === 'master') {
-      try {
-        const revertLog = await handleRevertCommit(workspacePath, githubUrl, commitHash, branchName, buildId, buildLogs, owner, repoName);
-        buildLogs += revertLog;
-      } catch (revertErr) {
-        logError(`Auto-revert failed:`, revertErr);
-      }
-    }
-
     await saveLogs(buildId, buildLogs);
   } finally {
     // Artifact Harvesting & Workspace Cleanup
@@ -525,41 +494,11 @@ const worker = new Worker('build-queue', async (job) => {
         logError(`Artifact harvesting encountered error:`, artifactErr);
       }
 
-      // Live Staging Preview Deployment
-      let previewRes = { deployed: false, previewUrl: null };
+      // Copy static output for the local preview route.
       try {
-        previewRes = await previewService.deployPreview(buildId, workspacePath);
+        await previewService.createPreview(buildId, workspacePath);
       } catch (previewErr) {
-        logError(`Preview deployment non-fatal error:`, previewErr);
-      }
-
-      // Automated GitHub Pull Request Comment Bot
-      const pullNumber = job.data.pullNumber || job.data.pull_request?.number || job.data.issue_number;
-      if (pullNumber && owner && repoName) {
-        try {
-          const currentBuildRes = await pool.query("SELECT status, started_at, finished_at FROM builds WHERE id = $1", [buildId]);
-          const currentBuild = currentBuildRes.rows[0] || {};
-          const durationSec = currentBuild.finished_at && currentBuild.started_at
-            ? Math.round((new Date(currentBuild.finished_at) - new Date(currentBuild.started_at)) / 1000)
-            : 10;
-
-          await githubPrBot.postPullRequestComment({
-            owner,
-            repo: repoName,
-            pullNumber,
-            buildData: {
-              buildId,
-              commitSha: commitHash,
-              branch: branchName,
-              status: currentBuild.status || 'SUCCESS',
-              durationSeconds: durationSec,
-              previewUrl: previewRes.previewUrl,
-              artifacts: harvestedArtifacts
-            }
-          });
-        } catch (prBotErr) {
-          logError(`GitHub PR Bot comment dispatch non-fatal error:`, prBotErr);
-        }
+        logError('Local preview copy failed:', previewErr);
       }
 
       try {

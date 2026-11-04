@@ -1,46 +1,9 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import MetricsChart from './MetricsChart';
 import { parseLogsIntoSteps } from '../utils/logParser';
 import { AnsiUp } from 'ansi_up';
 
 const ansiUp = new AnsiUp();
-
-const stripAnsi = (str) => {
-  if (!str) return "";
-  
-  // 1. Strip ANSI escape codes
-  let cleaned = str.replace(/[\u001b\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]/g, '');
-
-  // 2. Process carriage returns (\r) and filter out interactive Jest Tty updates (like "RUNS  ...")
-  const lines = cleaned.split('\n');
-  const processedLines = [];
-
-  for (let line of lines) {
-    let finalLine = line;
-    if (line.includes('\r')) {
-      const segments = line.split('\r');
-      for (const segment of segments) {
-        if (segment.trim().length > 0) {
-          finalLine = segment;
-        }
-      }
-    }
-    
-    const trimmed = finalLine.trim();
-    if (trimmed === "RUNS  ..." || trimmed === "RUNS" || trimmed === "\\" || trimmed === "/" || trimmed === "|" || trimmed === "-") {
-      continue;
-    }
-    processedLines.push(finalLine);
-  }
-
-  // Deduplicate empty lines
-  return processedLines.filter((line, index, arr) => {
-    if (line.trim() === "" && index > 0 && arr[index - 1].trim() === "") {
-      return false;
-    }
-    return true;
-  }).join('\n');
-};
 
 export default function BuildModal({
   selectedBuild,
@@ -50,34 +13,14 @@ export default function BuildModal({
   handleDownloadLogs,
   handleCopyLogs,
   copied,
-  getStatusBadgeClass,
   getArtifactUrl
 }) {
-  if (!selectedBuild) return null;
-
   const [viewMode, setViewMode] = useState('steps');
   const [expandedSteps, setExpandedSteps] = useState({});
 
   const parsedSteps = useMemo(() => {
-    return parseLogsIntoSteps(logs, selectedBuild.status);
-  }, [logs, selectedBuild.status]);
-
-  // Auto-expand failed or running steps when logs/status changes
-  useEffect(() => {
-    if (parsedSteps.length > 0) {
-      setExpandedSteps(prev => {
-        const next = { ...prev };
-        let hasChanges = false;
-        parsedSteps.forEach(step => {
-          if ((step.status === 'failed' || step.status === 'running') && !next[step.id]) {
-            next[step.id] = true;
-            hasChanges = true;
-          }
-        });
-        return hasChanges ? next : prev;
-      });
-    }
-  }, [parsedSteps]);
+    return parseLogsIntoSteps(logs, selectedBuild?.status);
+  }, [logs, selectedBuild?.status]);
 
   const toggleStep = (stepId) => {
     setExpandedSteps(prev => ({
@@ -85,6 +28,8 @@ export default function BuildModal({
       [stepId]: !prev[stepId]
     }));
   };
+
+  if (!selectedBuild) return null;
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={() => setSelectedBuild(null)}>
