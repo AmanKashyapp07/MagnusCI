@@ -1,0 +1,134 @@
+{
+  "creation": {
+    "count": 200,
+    "min": 0.117,
+    "max": 5.937,
+    "mean": 0.224,
+    "median": 0.179,
+    "p90": 0.258,
+    "p95": 0.353,
+    "p99": 0.798,
+    "stdDev": 0.417
+  },
+  "statusRunning": {
+    "count": 200,
+    "min": 0.102,
+    "max": 0.707,
+    "mean": 0.132,
+    "median": 0.123,
+    "p90": 0.144,
+    "p95": 0.154,
+    "p99": 0.281,
+    "stdDev": 0.051
+  },
+  "statusSuccess": {
+    "count": 200,
+    "min": 0.105,
+    "max": 0.323,
+    "mean": 0.13,
+    "median": 0.123,
+    "p90": 0.148,
+    "p95": 0.168,
+    "p99": 0.278,
+    "stdDev": 0.027
+  },
+  "logInsert": {
+    "count": 200,
+    "min": 0.088,
+    "max": 1.943,
+    "mean": 0.123,
+    "median": 0.105,
+    "p90": 0.125,
+    "p95": 0.175,
+    "p99": 0.274,
+    "stdDev": 0.134
+  },
+  "logUpdate": {
+    "count": 200,
+    "min": 0.089,
+    "max": 0.316,
+    "mean": 0.107,
+    "median": 0.104,
+    "p90": 0.115,
+    "p95": 0.123,
+    "p99": 0.208,
+    "stdDev": 0.022
+  },
+  "queryRetrieval": {
+    "count": 200,
+    "min": 0.341,
+    "max": 2.991,
+    "mean": 0.409,
+    "median": 0.38,
+    "p90": 0.472,
+    "p95": 0.499,
+    "p99": 0.616,
+    "stdDev": 0.194
+  },
+  "poolStress": {
+    "Concurrency_10": {
+      "concurrency": 10,
+      "totalTimeMs": 9.43,
+      "throughputOpsSec": 1059.89,
+      "latencyStats": {
+        "count": 10,
+        "min": 1.352,
+        "max": 9.394,
+        "mean": 5.518,
+        "median": 5.181,
+        "p90": 8.506,
+        "p95": 8.95,
+        "p99": 9.305,
+        "stdDev": 2.322
+      }
+    },
+    "Concurrency_25": {
+      "concurrency": 25,
+      "totalTimeMs": 14.52,
+      "throughputOpsSec": 1721.68,
+      "latencyStats": {
+        "count": 25,
+        "min": 1.106,
+        "max": 14.477,
+        "mean": 5.672,
+        "median": 4.42,
+        "p90": 12.651,
+        "p95": 13.718,
+        "p99": 14.335,
+        "stdDev": 4.656
+      }
+    },
+    "Concurrency_50": {
+      "concurrency": 50,
+      "totalTimeMs": 1.78,
+      "throughputOpsSec": 28118.2,
+      "latencyStats": {
+        "count": 50,
+        "min": 0.354,
+        "max": 1.716,
+        "mean": 1.293,
+        "median": 1.418,
+        "p90": 1.638,
+        "p95": 1.7,
+        "p99": 1.711,
+        "stdDev": 0.357
+      }
+    },
+    "Concurrency_100": {
+      "concurrency": 100,
+      "totalTimeMs": 2.93,
+      "throughputOpsSec": 34084.13,
+      "latencyStats": {
+        "count": 100,
+        "min": 0.385,
+        "max": 2.824,
+        "mean": 1.774,
+        "median": 1.714,
+        "p90": 2.529,
+        "p95": 2.781,
+        "p99": 2.816,
+        "stdDev": 0.626
+      }
+    }
+  }
+}

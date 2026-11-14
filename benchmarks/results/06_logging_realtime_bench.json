@@ -1,0 +1,233 @@
+[
+  {
+    "test": "PayloadSizeScaling",
+    "label": "128B",
+    "payloadBytes": 128,
+    "clientCount": 1,
+    "eventCount": 1000,
+    "throughputChunksSec": 18040.16,
+    "throughputClientEventsSec": 18040.16,
+    "throughputMBPerSec": 2.2,
+    "memoryDeltaMB": 1.58,
+    "publishStats": {
+      "count": 1000,
+      "min": 0.018,
+      "max": 0.536,
+      "mean": 0.055,
+      "median": 0.051,
+      "p90": 0.079,
+      "p95": 0.103,
+      "p99": 0.181,
+      "stdDev": 0.038
+    },
+    "deliveryStats": {
+      "count": 1000,
+      "min": 0.049,
+      "max": 1.018,
+      "mean": 0.119,
+      "median": 0.104,
+      "p90": 0.171,
+      "p95": 0.219,
+      "p99": 0.423,
+      "stdDev": 0.073
+    }
+  },
+  {
+    "test": "PayloadSizeScaling",
+    "label": "1KB",
+    "payloadBytes": 1024,
+    "clientCount": 1,
+    "eventCount": 1000,
+    "throughputChunksSec": 20677.02,
+    "throughputClientEventsSec": 20677.02,
+    "throughputMBPerSec": 20.19,
+    "memoryDeltaMB": 2.22,
+    "publishStats": {
+      "count": 1000,
+      "min": 0.019,
+      "max": 0.625,
+      "mean": 0.048,
+      "median": 0.039,
+      "p90": 0.072,
+      "p95": 0.089,
+      "p99": 0.186,
+      "stdDev": 0.037
+    },
+    "deliveryStats": {
+      "count": 1000,
+      "min": 0.054,
+      "max": 0.828,
+      "mean": 0.107,
+      "median": 0.093,
+      "p90": 0.157,
+      "p95": 0.214,
+      "p99": 0.412,
+      "stdDev": 0.071
+    }
+  },
+  {
+    "test": "PayloadSizeScaling",
+    "label": "16KB",
+    "payloadBytes": 16384,
+    "clientCount": 1,
+    "eventCount": 1000,
+    "throughputChunksSec": 6920.08,
+    "throughputClientEventsSec": 6920.08,
+    "throughputMBPerSec": 108.13,
+    "memoryDeltaMB": 13.95,
+    "publishStats": {
+      "count": 1000,
+      "min": 0.063,
+      "max": 1.239,
+      "mean": 0.144,
+      "median": 0.131,
+      "p90": 0.181,
+      "p95": 0.218,
+      "p99": 0.473,
+      "stdDev": 0.069
+    },
+    "deliveryStats": {
+      "count": 1000,
+      "min": 0.191,
+      "max": 1.591,
+      "mean": 0.383,
+      "median": 0.382,
+      "p90": 0.467,
+      "p95": 0.608,
+      "p99": 0.854,
+      "stdDev": 0.121
+    }
+  },
+  {
+    "test": "PayloadSizeScaling",
+    "label": "64KB",
+    "payloadBytes": 65536,
+    "clientCount": 1,
+    "eventCount": 1000,
+    "throughputChunksSec": 2323.41,
+    "throughputClientEventsSec": 2323.41,
+    "throughputMBPerSec": 145.21,
+    "memoryDeltaMB": -18.56,
+    "publishStats": {
+      "count": 1000,
+      "min": 0.208,
+      "max": 8.449,
+      "mean": 0.43,
+      "median": 0.36,
+      "p90": 0.541,
+      "p95": 0.654,
+      "p99": 0.983,
+      "stdDev": 0.289
+    },
+    "deliveryStats": {
+      "count": 1000,
+      "min": 0.616,
+      "max": 9.945,
+      "mean": 1.233,
+      "median": 1.133,
+      "p90": 1.638,
+      "p95": 1.732,
+      "p99": 2.201,
+      "stdDev": 0.48
+    }
+  },
+  {
+    "test": "ClientFanoutScaling",
+    "label": "1 Clients",
+    "payloadBytes": 1024,
+    "clientCount": 1,
+    "eventCount": 500,
+    "throughputChunksSec": 21335.04,
+    "throughputClientEventsSec": 21335.04,
+    "throughputMBPerSec": 20.84,
+    "memoryDeltaMB": -1.12,
+    "publishStats": {
+      "count": 500,
+      "min": 0.031,
+      "max": 0.213,
+      "mean": 0.047,
+      "median": 0.044,
+      "p90": 0.054,
+      "p95": 0.068,
+      "p99": 0.13,
+      "stdDev": 0.015
+    },
+    "deliveryStats": {
+      "count": 500,
+      "min": 0.062,
+      "max": 0.33,
+      "mean": 0.084,
+      "median": 0.078,
+      "p90": 0.096,
+      "p95": 0.122,
+      "p99": 0.229,
+      "stdDev": 0.028
+    }
+  },
+  {
+    "test": "ClientFanoutScaling",
+    "label": "5 Clients",
+    "payloadBytes": 1024,
+    "clientCount": 5,
+    "eventCount": 500,
+    "throughputChunksSec": 14967.52,
+    "throughputClientEventsSec": 74837.6,
+    "throughputMBPerSec": 14.62,
+    "memoryDeltaMB": 4.29,
+    "publishStats": {
+      "count": 500,
+      "min": 0.031,
+      "max": 0.338,
+      "mean": 0.067,
+      "median": 0.063,
+      "p90": 0.086,
+      "p95": 0.104,
+      "p99": 0.249,
+      "stdDev": 0.032
+    },
+    "deliveryStats": {
+      "count": 2500,
+      "min": 0.065,
+      "max": 0.658,
+      "mean": 0.133,
+      "median": 0.115,
+      "p90": 0.187,
+      "p95": 0.246,
+      "p99": 0.487,
+      "stdDev": 0.069
+    }
+  },
+  {
+    "test": "ClientFanoutScaling",
+    "label": "20 Clients",
+    "payloadBytes": 1024,
+    "clientCount": 20,
+    "eventCount": 500,
+    "throughputChunksSec": 6585.13,
+    "throughputClientEventsSec": 131702.64,
+    "throughputMBPerSec": 6.43,
+    "memoryDeltaMB": 3.55,
+    "publishStats": {
+      "count": 500,
+      "min": 0.054,
+      "max": 0.569,
+      "mean": 0.151,
+      "median": 0.15,
+      "p90": 0.24,
+      "p95": 0.266,
+      "p99": 0.358,
+      "stdDev": 0.084
+    },
+    "deliveryStats": {
+      "count": 10000,
+      "min": 0.112,
+      "max": 1.064,
+      "mean": 0.344,
+      "median": 0.343,
+      "p90": 0.497,
+      "p95": 0.546,
+      "p99": 0.827,
+      "stdDev": 0.139
+    }
+  }
+]

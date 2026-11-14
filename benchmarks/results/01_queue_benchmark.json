@@ -1,0 +1,633 @@
+{
+  "results": [
+    {
+      "workloadSize": 10,
+      "concurrency": 1,
+      "mockJobWorkMs": 5,
+      "totalTimeMs": 60.82516599999997,
+      "throughputJobsSec": 164.41,
+      "enqueueThroughputJobsSec": 7227.18,
+      "enqueueStats": {
+        "count": 10,
+        "min": 0.095,
+        "max": 0.31,
+        "mean": 0.138,
+        "median": 0.117,
+        "p90": 0.186,
+        "p95": 0.248,
+        "p99": 0.298,
+        "stdDev": 0.062
+      },
+      "waitStats": {
+        "count": 10,
+        "min": 0.503,
+        "max": 53.96,
+        "mean": 27.189,
+        "median": 27.102,
+        "p90": 48.67,
+        "p95": 51.315,
+        "p99": 53.431,
+        "stdDev": 17.117
+      },
+      "processStats": {
+        "count": 10,
+        "min": 5.44,
+        "max": 5.68,
+        "mean": 5.645,
+        "median": 5.665,
+        "p90": 5.68,
+        "p95": 5.68,
+        "p99": 5.68,
+        "stdDev": 0.069
+      },
+      "totalDurationStats": {
+        "count": 10,
+        "min": 5.943,
+        "max": 59.611,
+        "mean": 32.834,
+        "median": 32.776,
+        "p90": 54.326,
+        "p95": 56.969,
+        "p99": 59.083,
+        "stdDev": 17.148
+      }
+    },
+    {
+      "workloadSize": 10,
+      "concurrency": 4,
+      "mockJobWorkMs": 5,
+      "totalTimeMs": 19.365166999999985,
+      "throughputJobsSec": 516.39,
+      "enqueueThroughputJobsSec": 2653.66,
+      "enqueueStats": {
+        "count": 10,
+        "min": 0.125,
+        "max": 1.752,
+        "mean": 0.37,
+        "median": 0.174,
+        "p90": 0.648,
+        "p95": 1.2,
+        "p99": 1.642,
+        "stdDev": 0.474
+      },
+      "waitStats": {
+        "count": 10,
+        "min": 0.421,
+        "max": 10.426,
+        "mean": 4.696,
+        "median": 5.43,
+        "p90": 10.324,
+        "p95": 10.375,
+        "p99": 10.416,
+        "stdDev": 3.494
+      },
+      "processStats": {
+        "count": 10,
+        "min": 4.723,
+        "max": 5.593,
+        "mean": 5.103,
+        "median": 5.133,
+        "p90": 5.368,
+        "p95": 5.48,
+        "p99": 5.57,
+        "stdDev": 0.256
+      },
+      "totalDurationStats": {
+        "count": 10,
+        "min": 5.321,
+        "max": 15.906,
+        "mean": 9.799,
+        "median": 10.505,
+        "p90": 15.782,
+        "p95": 15.844,
+        "p99": 15.893,
+        "stdDev": 3.718
+      }
+    },
+    {
+      "workloadSize": 10,
+      "concurrency": 8,
+      "mockJobWorkMs": 5,
+      "totalTimeMs": 12.431375000000003,
+      "throughputJobsSec": 804.42,
+      "enqueueThroughputJobsSec": 7832.14,
+      "enqueueStats": {
+        "count": 10,
+        "min": 0.104,
+        "max": 0.253,
+        "mean": 0.127,
+        "median": 0.114,
+        "p90": 0.136,
+        "p95": 0.195,
+        "p99": 0.241,
+        "stdDev": 0.042
+      },
+      "waitStats": {
+        "count": 10,
+        "min": 0.314,
+        "max": 5.361,
+        "mean": 1.569,
+        "median": 0.718,
+        "p90": 5.28,
+        "p95": 5.321,
+        "p99": 5.353,
+        "stdDev": 1.885
+      },
+      "processStats": {
+        "count": 10,
+        "min": 4.645,
+        "max": 5.987,
+        "mean": 5.036,
+        "median": 4.764,
+        "p90": 5.952,
+        "p95": 5.97,
+        "p99": 5.984,
+        "stdDev": 0.503
+      },
+      "totalDurationStats": {
+        "count": 10,
+        "min": 5.117,
+        "max": 11.309,
+        "mean": 6.605,
+        "median": 5.517,
+        "p90": 11.264,
+        "p95": 11.286,
+        "p99": 11.305,
+        "stdDev": 2.347
+      }
+    },
+    {
+      "workloadSize": 50,
+      "concurrency": 1,
+      "mockJobWorkMs": 5,
+      "totalTimeMs": 303.06925,
+      "throughputJobsSec": 164.98,
+      "enqueueThroughputJobsSec": 8755.87,
+      "enqueueStats": {
+        "count": 50,
+        "min": 0.087,
+        "max": 0.374,
+        "mean": 0.114,
+        "median": 0.102,
+        "p90": 0.127,
+        "p95": 0.145,
+        "p99": 0.322,
+        "stdDev": 0.046
+      },
+      "waitStats": {
+        "count": 50,
+        "min": 0.625,
+        "max": 291.765,
+        "mean": 144.499,
+        "median": 143.803,
+        "p90": 261.85,
+        "p95": 276.922,
+        "p99": 288.86,
+        "stdDev": 85.854
+      },
+      "processStats": {
+        "count": 50,
+        "min": 5.012,
+        "max": 5.814,
+        "mean": 5.639,
+        "median": 5.679,
+        "p90": 5.72,
+        "p95": 5.732,
+        "p99": 5.789,
+        "stdDev": 0.152
+      },
+      "totalDurationStats": {
+        "count": 50,
+        "min": 5.636,
+        "max": 297.453,
+        "mean": 150.138,
+        "median": 149.47,
+        "p90": 267.55,
+        "p95": 282.643,
+        "p99": 294.549,
+        "stdDev": 85.902
+      }
+    },
+    {
+      "workloadSize": 50,
+      "concurrency": 4,
+      "mockJobWorkMs": 5,
+      "totalTimeMs": 84.88566600000001,
+      "throughputJobsSec": 589.03,
+      "enqueueThroughputJobsSec": 3786.28,
+      "enqueueStats": {
+        "count": 50,
+        "min": 0.106,
+        "max": 2.42,
+        "mean": 0.264,
+        "median": 0.174,
+        "p90": 0.346,
+        "p95": 0.486,
+        "p99": 1.751,
+        "stdDev": 0.339
+      },
+      "waitStats": {
+        "count": 50,
+        "min": 1.043,
+        "max": 63.017,
+        "mean": 30.817,
+        "median": 31.998,
+        "p90": 57.11,
+        "p95": 57.731,
+        "p99": 62.937,
+        "stdDev": 18.536
+      },
+      "processStats": {
+        "count": 50,
+        "min": 4.3,
+        "max": 8.99,
+        "mean": 5.559,
+        "median": 5.734,
+        "p90": 5.919,
+        "p95": 6.003,
+        "p99": 7.655,
+        "stdDev": 0.671
+      },
+      "totalDurationStats": {
+        "count": 50,
+        "min": 5.418,
+        "max": 71.843,
+        "mean": 36.377,
+        "median": 37.252,
+        "p90": 62.982,
+        "p95": 63.562,
+        "p99": 70.417,
+        "stdDev": 18.755
+      }
+    },
+    {
+      "workloadSize": 50,
+      "concurrency": 8,
+      "mockJobWorkMs": 5,
+      "totalTimeMs": 42.25916599999994,
+      "throughputJobsSec": 1183.18,
+      "enqueueThroughputJobsSec": 5619.5,
+      "enqueueStats": {
+        "count": 50,
+        "min": 0.081,
+        "max": 0.433,
+        "mean": 0.178,
+        "median": 0.146,
+        "p90": 0.29,
+        "p95": 0.359,
+        "p99": 0.425,
+        "stdDev": 0.085
+      },
+      "waitStats": {
+        "count": 50,
+        "min": 0.354,
+        "max": 27.628,
+        "mean": 12.673,
+        "median": 13.447,
+        "p90": 24.037,
+        "p95": 24.374,
+        "p99": 26.991,
+        "stdDev": 8.185
+      },
+      "processStats": {
+        "count": 50,
+        "min": 4.264,
+        "max": 5.858,
+        "mean": 5.209,
+        "median": 5.127,
+        "p90": 5.632,
+        "p95": 5.661,
+        "p99": 5.855,
+        "stdDev": 0.305
+      },
+      "totalDurationStats": {
+        "count": 50,
+        "min": 5.018,
+        "max": 33.486,
+        "mean": 17.882,
+        "median": 18.646,
+        "p90": 29.682,
+        "p95": 29.955,
+        "p99": 32.327,
+        "stdDev": 8.302
+      }
+    },
+    {
+      "workloadSize": 100,
+      "concurrency": 1,
+      "mockJobWorkMs": 5,
+      "totalTimeMs": 624.2154579999999,
+      "throughputJobsSec": 160.2,
+      "enqueueThroughputJobsSec": 6862.57,
+      "enqueueStats": {
+        "count": 100,
+        "min": 0.082,
+        "max": 0.547,
+        "mean": 0.146,
+        "median": 0.128,
+        "p90": 0.176,
+        "p95": 0.192,
+        "p99": 0.366,
+        "stdDev": 0.055
+      },
+      "waitStats": {
+        "count": 100,
+        "min": 0.842,
+        "max": 604.054,
+        "mean": 299.025,
+        "median": 298.299,
+        "p90": 542.933,
+        "p95": 573.32,
+        "p99": 597.926,
+        "stdDev": 177.245
+      },
+      "processStats": {
+        "count": 100,
+        "min": 4.674,
+        "max": 7.133,
+        "mean": 5.671,
+        "median": 5.686,
+        "p90": 5.751,
+        "p95": 5.778,
+        "p99": 5.882,
+        "stdDev": 0.231
+      },
+      "totalDurationStats": {
+        "count": 100,
+        "min": 5.525,
+        "max": 609.77,
+        "mean": 304.696,
+        "median": 303.986,
+        "p90": 548.631,
+        "p95": 579.015,
+        "p99": 603.609,
+        "stdDev": 177.286
+      }
+    },
+    {
+      "workloadSize": 100,
+      "concurrency": 4,
+      "mockJobWorkMs": 5,
+      "totalTimeMs": 152.16170799999986,
+      "throughputJobsSec": 657.2,
+      "enqueueThroughputJobsSec": 7112.25,
+      "enqueueStats": {
+        "count": 100,
+        "min": 0.083,
+        "max": 0.561,
+        "mean": 0.14,
+        "median": 0.114,
+        "p90": 0.21,
+        "p95": 0.32,
+        "p99": 0.492,
+        "stdDev": 0.082
+      },
+      "waitStats": {
+        "count": 100,
+        "min": 0.712,
+        "max": 132.468,
+        "mean": 64.222,
+        "median": 63.006,
+        "p90": 120.992,
+        "p95": 127.134,
+        "p99": 132.446,
+        "stdDev": 40.167
+      },
+      "processStats": {
+        "count": 100,
+        "min": 4.415,
+        "max": 6.254,
+        "mean": 5.528,
+        "median": 5.762,
+        "p90": 5.942,
+        "p95": 6.097,
+        "p99": 6.192,
+        "stdDev": 0.472
+      },
+      "totalDurationStats": {
+        "count": 100,
+        "min": 5.394,
+        "max": 138.289,
+        "mean": 69.75,
+        "median": 68.645,
+        "p90": 126.873,
+        "p95": 132.515,
+        "p99": 138.282,
+        "stdDev": 40.407
+      }
+    },
+    {
+      "workloadSize": 100,
+      "concurrency": 8,
+      "mockJobWorkMs": 5,
+      "totalTimeMs": 75.26595800000018,
+      "throughputJobsSec": 1328.62,
+      "enqueueThroughputJobsSec": 6461.62,
+      "enqueueStats": {
+        "count": 100,
+        "min": 0.092,
+        "max": 0.537,
+        "mean": 0.155,
+        "median": 0.125,
+        "p90": 0.222,
+        "p95": 0.298,
+        "p99": 0.499,
+        "stdDev": 0.082
+      },
+      "waitStats": {
+        "count": 100,
+        "min": 0.453,
+        "max": 54.482,
+        "mean": 25.036,
+        "median": 25.215,
+        "p90": 47.184,
+        "p95": 49.451,
+        "p99": 53.912,
+        "stdDev": 15.924
+      },
+      "processStats": {
+        "count": 100,
+        "min": 4.101,
+        "max": 5.954,
+        "mean": 5.048,
+        "median": 5.132,
+        "p90": 5.496,
+        "p95": 5.593,
+        "p99": 5.855,
+        "stdDev": 0.412
+      },
+      "totalDurationStats": {
+        "count": 100,
+        "min": 4.701,
+        "max": 59.964,
+        "mean": 30.084,
+        "median": 30.546,
+        "p90": 52.525,
+        "p95": 54.706,
+        "p99": 58.619,
+        "stdDev": 16.195
+      }
+    },
+    {
+      "workloadSize": 500,
+      "concurrency": 1,
+      "mockJobWorkMs": 5,
+      "totalTimeMs": 3139.371,
+      "throughputJobsSec": 159.27,
+      "enqueueThroughputJobsSec": 10080.91,
+      "enqueueStats": {
+        "count": 500,
+        "min": 0.063,
+        "max": 0.666,
+        "mean": 0.099,
+        "median": 0.09,
+        "p90": 0.126,
+        "p95": 0.158,
+        "p99": 0.276,
+        "stdDev": 0.046
+      },
+      "waitStats": {
+        "count": 500,
+        "min": 1.027,
+        "max": 3084.163,
+        "mean": 1538.107,
+        "median": 1542.501,
+        "p90": 2782.192,
+        "p95": 2931.682,
+        "p99": 3053.523,
+        "stdDev": 905.804
+      },
+      "processStats": {
+        "count": 500,
+        "min": 4.163,
+        "max": 6.018,
+        "mean": 5.622,
+        "median": 5.713,
+        "p90": 5.799,
+        "p95": 5.819,
+        "p99": 5.863,
+        "stdDev": 0.314
+      },
+      "totalDurationStats": {
+        "count": 500,
+        "min": 5.313,
+        "max": 3089.849,
+        "mean": 1543.729,
+        "median": 1548.266,
+        "p90": 2787.866,
+        "p95": 2937.431,
+        "p99": 3059.202,
+        "stdDev": 905.815
+      }
+    },
+    {
+      "workloadSize": 500,
+      "concurrency": 4,
+      "mockJobWorkMs": 5,
+      "totalTimeMs": 799.8254999999999,
+      "throughputJobsSec": 625.14,
+      "enqueueThroughputJobsSec": 10228.33,
+      "enqueueStats": {
+        "count": 500,
+        "min": 0.039,
+        "max": 1.104,
+        "mean": 0.098,
+        "median": 0.088,
+        "p90": 0.13,
+        "p95": 0.157,
+        "p99": 0.364,
+        "stdDev": 0.07
+      },
+      "waitStats": {
+        "count": 500,
+        "min": 0.351,
+        "max": 745.876,
+        "mean": 355.888,
+        "median": 346.994,
+        "p90": 668.706,
+        "p95": 708.06,
+        "p99": 739.514,
+        "stdDev": 220.813
+      },
+      "processStats": {
+        "count": 500,
+        "min": 4.435,
+        "max": 7.768,
+        "mean": 5.649,
+        "median": 5.794,
+        "p90": 6.134,
+        "p95": 6.254,
+        "p99": 6.497,
+        "stdDev": 0.507
+      },
+      "totalDurationStats": {
+        "count": 500,
+        "min": 4.834,
+        "max": 750.995,
+        "mean": 361.537,
+        "median": 352.447,
+        "p90": 674.921,
+        "p95": 714.451,
+        "p99": 745.496,
+        "stdDev": 221
+      }
+    },
+    {
+      "workloadSize": 500,
+      "concurrency": 8,
+      "mockJobWorkMs": 5,
+      "totalTimeMs": 375.71350000000075,
+      "throughputJobsSec": 1330.8,
+      "enqueueThroughputJobsSec": 10689.18,
+      "enqueueStats": {
+        "count": 500,
+        "min": 0.038,
+        "max": 0.728,
+        "mean": 0.093,
+        "median": 0.081,
+        "p90": 0.141,
+        "p95": 0.194,
+        "p99": 0.311,
+        "stdDev": 0.065
+      },
+      "waitStats": {
+        "count": 500,
+        "min": 0.601,
+        "max": 323.653,
+        "mean": 152.105,
+        "median": 152.748,
+        "p90": 289.241,
+        "p95": 306.563,
+        "p99": 319.879,
+        "stdDev": 96.286
+      },
+      "processStats": {
+        "count": 500,
+        "min": 4.209,
+        "max": 7.599,
+        "mean": 5.317,
+        "median": 5.104,
+        "p90": 6.115,
+        "p95": 6.28,
+        "p99": 7.173,
+        "stdDev": 0.612
+      },
+      "totalDurationStats": {
+        "count": 500,
+        "min": 5.151,
+        "max": 328.982,
+        "mean": 157.422,
+        "median": 157.855,
+        "p90": 294.724,
+        "p95": 312.434,
+        "p99": 325.053,
+        "stdDev": 96.374
+      }
+    }
+  ],
+  "retryRes": {
+    "success": true,
+    "attemptsCount": 3,
+    "totalRetryDurationMs": 397.38
+  }
+}

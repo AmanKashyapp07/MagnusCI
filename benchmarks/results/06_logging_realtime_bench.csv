@@ -1,0 +1,8 @@
+TestCategory,PayloadSize,Clients,ThroughputChunksSec,ThroughputMBPerSec,PublishMedianMs,PublishP95Ms,DeliveryMedianMs,DeliveryP95Ms
+PayloadScaling,128B,1,18040.16,2.2,0.051,0.103,0.104,0.219
+PayloadScaling,1KB,1,20677.02,20.19,0.039,0.089,0.093,0.214
+PayloadScaling,16KB,1,6920.08,108.13,0.131,0.218,0.382,0.608
+PayloadScaling,64KB,1,2323.41,145.21,0.36,0.654,1.133,1.732
+ClientFanout,1KB,1,21335.04,20.84,0.044,0.068,0.078,0.122
+ClientFanout,1KB,5,14967.52,14.62,0.063,0.104,0.115,0.246
+ClientFanout,1KB,20,6585.13,6.43,0.15,0.266,0.343,0.546
