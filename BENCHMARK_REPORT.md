@@ -2,14 +2,14 @@
 
 **Audit Conducted:** November 14, 2026  
 **Auditor:** Senior Backend & Infrastructure Performance Engineering  
-**Target System:** [MagnusCI](https://github.com/AmanKashyapp07/ci-cd-engine)  
+**Target System:** [MagnusCI](https://github.com/AmanKashyapp07/MagnusCI)  
 **System Profile:** Local-First Ephemeral Container CI/CD Automation Engine  
 
 ---
 
 ## 1. Executive Summary & Scorecard
 
-This report delivers a rigorous, empirical performance audit of **MagnusCI**. Benchmarks were executed directly against live local infrastructure: **BullMQ + Redis 8**, **PostgreSQL 14**, **Docker Engine 29.5**, and **Node.js v22**, measuring sub-millisecond kernel and networking performance across 7 subsystem layers.
+This report delivers a rigorous, empirical performance audit of **MagnusCI**. Benchmarks were executed directly against live local infrastructure: **BullMQ + Redis 8**, **PostgreSQL 14**, **Docker Engine 29.5**, and **Node.js v22**, measuring application-level timings, IPC, and local service interactions across 7 subsystem layers.
 
 ### Performance Scorecard
 
@@ -23,14 +23,14 @@ This report delivers a rigorous, empirical performance audit of **MagnusCI**. Be
 | **C. Parallel Pipeline** | 4-Stage Independent Pipeline Duration | 800.00 ms (Sequential baseline) | **201.29 ms** (Parallel execution) | **3.97x speedup** (near theoretical 4.0x) | Concurrent stage dispatch with isolated workspace binds |
 | **C. Parallel Pipeline** | 5-Stage Diamond DAG (1→3→1) Duration | 1,000.00 ms (Sequential baseline) | **603.59 ms** (Parallel execution) | **1.66x speedup** (near theoretical 1.67x) | Dynamic fan-out/fan-in readiness resolution |
 | **C. Parallel Pipeline** | Branch Failure Speedup (4 executed stages) | 700.00 ms (Corrected sequential baseline) | **602.95 ms** (Parallel execution) | **1.16x speedup** (exact baseline ratio) | Downstream skipped on failure; sibling branch executes |
-| **D. Docker Sandbox** | Sandbox Overhead vs. Unsafe Host Shell | 30.15 ms (Host shell spawn, no isolation) | **206.30 ms** (Full container lifecycle) | **+176.15 ms** total lifecycle delta | Ephemeral Docker container creation, start, wait, and cleanup |
-| **D. Docker Sandbox** | Container Orchestration Overhead | N/A (Direct execution) | **131.23 ms** median (create + start + clean) | **Daemon lifecycle overhead** | Isolated temporary bind workspace in ephemeral mkdtemp |
+| **D. Docker Sandbox** | Sandbox Overhead vs. Unsafe Host Shell (N=10) | 30.15 ms (Host shell spawn, no isolation) | **206.30 ms** (Full container lifecycle) | **+176.15 ms** total lifecycle delta | Ephemeral Docker container creation, start, wait, and cleanup |
+| **D. Docker Sandbox** | Container Orchestration Overhead (N=10) | N/A (Direct execution) | **131.23 ms** median (create + start + clean) | **Daemon lifecycle overhead** | Isolated temporary bind workspace in ephemeral mkdtemp |
 | **D. Docker Sandbox** | 4 Concurrent Containers Execution Time | 1,121.89 ms (Sequential cumulative) | **449.93 ms** (Concurrent Docker API) | **2.49x throughput boost** | Dockerode concurrent container dispatch with cgroup limits |
 | **E. Webhook Auth** | HMAC-SHA256 Timing-Safe Middleware | 100 µs (Budget ceiling) | **2.67 µs** median (p95: 3.71 µs) | **325,627 ops/sec** | Constant-time `crypto.timingSafeEqual` with fail-closed policy |
 | **F. Real-Time Logs** | Redis Pub/Sub to Socket.IO Bridge (1KB) | 1,000 chunks/s (Target requirement) | **20,419 chunks/s** (19.94 MB/s) | **20.4x throughput margin** | Non-blocking Redis Pub/Sub stream forwarding |
 | **F. Real-Time Logs** | Multi-Client Fanout Delivery (20 clients) | 10.00 ms delivery latency ceiling | **0.32 ms** median (p95: 0.52 ms) | **135,785 client deliveries/s** | Synthetic loopback fanout delivering 6,789 unique chunks/s |
 | **G. Database Ops** | Build Creation (INSERT, 200 records) | 5.00 ms (Budget ceiling) | **0.17 ms** median (p95: 0.31 ms) | **4,878 ops/sec** | PostgreSQL connection pool with indexed foreign keys |
-| **G. Database Ops** | Pool Acquisition Wait (100 Concurrency, Warmed) | 50.00 ms (Starvation ceiling) | **1.02 ms** median (p95: 2.07 ms) | **Sub-2ms queue wait** | Warmed `pg.Pool` absorbing 4x over-subscription |
+| **G. Database Ops** | Pool Acquisition Wait (100 Concurrency, Warmed) | 50.00 ms (Starvation ceiling) | **1.02 ms** median (p95: 2.07 ms) | **Sub-2ms median wait** (1.02 ms med, 2.07 ms p95) | Warmed `pg.Pool` absorbing 4x over-subscription |
 
 ---
 
@@ -50,7 +50,8 @@ All benchmarks were executed directly on local hardware without virtualization p
 | **Redis Server** | v8.8.0 (Standalone, Port 6379, jemalloc allocator) |
 | **PostgreSQL Database** | v14.20 (Homebrew, Port 5432, database: `ci_cd_engine`) |
 | **Timing Harness** | High-resolution monotonic timers (`process.hrtime.bigint()` / `perf_hooks.performance.now()`) |
-| **Baseline Git Commit** | `746a00b7a202a06a493cd79cd007d027ba11837d` |
+| **Git Working Tree Status** | Clean (`gitWorkingTreeClean: true`) |
+| **Baseline Git Commit** | Target release commit (Clean tree execution) |
 
 ---
 
@@ -129,7 +130,7 @@ Scheduling overhead is measured by executing micro-stages with no simulated dela
 | **100** | Diamond | **0.050 ms** | 0.090 ms | **1,851,852** |
 
 #### Bounded Concurrency Scaling Analysis (N = 35 Iterations per Scenario)
-Sample sizes were expanded to **35 iterations** per workload scenario (producing statistically valid tail percentiles). Max active concurrency and stage states were strictly validated:
+Sample sizes were expanded to **35 iterations** per workload scenario. With $N = 35$, median ($p50$) and $p95$ statistics provide reliable metrics (`reliableP95: true`); $p99$ values are reported as exploratory sample peak observations rather than asymptotic tail percentiles (which require $N \ge 100$). Max active concurrency and stage states were strictly validated:
 
 | Workload Scenario | Stages | Concurrency Limit | Max Active Observed | Average Concurrency | Duration Median (ms) | Duration p95 (ms) | Duration p99 (ms) | Correctness Verification |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -188,7 +189,9 @@ The actual sequential execution work is **700.00 ms** ($200 + 100 + 200 + 200$).
 
 ### Component D: Docker Stage Execution & Sandbox Lifecycle
 
-Evaluated against the live local Docker Engine daemon (`dockerode`) running containers with 2GB RAM limits and 1-core CFS throttles (`CpuQuota: 100000`, `CpuPeriod: 100000`). All container bind-mount tests executed in dedicated ephemeral scratch directories (`os.tmpdir()/magnus-bench-docker-XXXXXX`) that are reliably cleaned up in `finally` blocks:
+Evaluated against the live local Docker Engine daemon (`dockerode`) running containers with 2GB RAM limits and 1-core CFS throttles (`CpuQuota: 100000`, `CpuPeriod: 100000`). All container bind-mount tests executed in dedicated ephemeral scratch directories (`os.tmpdir()/magnus-bench-docker-XXXXXX`) that are reliably cleaned up in `finally` blocks.
+
+> **Methodology Note on Sample Size:** The Docker lifecycle benchmark measures 10 iterations ($N = 10$) to minimize local container churn, daemon socket contention, and ephemeral disk amplification. Reported figures emphasize median lifecycle costs ($206.30\text{ ms}$ full lifecycle, $131.23\text{ ms}$ container orchestration); tail percentiles ($p95$, $p99$) are marked exploratory (`reliableP95: false`, `reliableP99: false`).
 
 | Container Lifecycle Phase | Median Latency (ms) | p95 Latency (ms) | p99 Latency (ms) | Mean (ms) | Std Dev (ms) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
