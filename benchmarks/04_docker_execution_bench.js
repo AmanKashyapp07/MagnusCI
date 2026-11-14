@@ -36,59 +36,122 @@ const docker = new Docker({ socketPath: getDockerSocket() });
 
 async function executeDockerStageLifecycle({
   image = 'node:20-alpine',
-  cmd = 'echo "MagnusCI container benchmark" && node -v',
-  workspaceDir = os.tmpdir()
-}) {
-  const binds = [`${workspaceDir}:/workspace`];
+  cmd = 'echo "MagnusCI container benchmark" && node -v'
+} = {}) {
+  // Create an isolated ephemeral workspace for the benchmark
+  const benchWorkspace = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'magnus-bench-ws-'));
+  const binds = [`${benchWorkspace}:/workspace`];
 
-  // 1. Create Container
-  const tCreateStart = performance.now();
-  const container = await docker.createContainer({
-    Image: image,
-    Cmd: ['/bin/sh', '-c', cmd],
-    WorkingDir: '/workspace',
-    Env: ['CI=true', 'MAGNUS_CI=true', 'CONTINUOUS_INTEGRATION=true'],
-    HostConfig: {
-      Binds: binds,
-      Memory: 2 * 1024 * 1024 * 1024, // 2GB memory limit (cgroups v2)
-      CpuQuota: 100000,
-      CpuPeriod: 100000 // 1 CPU Core limit
-    },
-    Tty: false
-  });
-  const tCreateEnd = performance.now();
+  let container = null;
+  try {
+    // 1. Create Container
+    const tCreateStart = performance.now();
+    container = await docker.createContainer({
+      Image: image,
+      Cmd: ['/bin/sh', '-c', cmd],
+      WorkingDir: '/workspace',
+      Env: ['CI=true', 'MAGNUS_CI=true', 'CONTINUOUS_INTEGRATION=true'],
+      HostConfig: {
+        Binds: binds,
+        Memory: 2 * 1024 * 1024 * 1024, // 2GB memory limit (cgroups v2)
+        CpuQuota: 100000,
+        CpuPeriod: 100000 // 1 CPU Core limit
+      },
+      Tty: false
+    });
+    const tCreateEnd = performance.now();
 
-  // 2. Start Container
-  const tStartStart = performance.now();
-  await container.start();
-  const tStartEnd = performance.now();
+    // 2. Start Container
+    const tStartStart = performance.now();
+    await container.start();
+    const tStartEnd = performance.now();
 
-  // 3. Wait for Exit
-  const tWaitStart = performance.now();
-  const waitResult = await container.wait();
-  const tWaitEnd = performance.now();
+    // 3. Wait for Exit
+    const tWaitStart = performance.now();
+    const waitResult = await container.wait();
+    const tWaitEnd = performance.now();
 
-  // 4. Remove / Teardown Container
-  const tCleanupStart = performance.now();
-  await container.remove({ force: true });
-  const tCleanupEnd = performance.now();
+    // 4. Remove / Teardown Container
+    const tCleanupStart = performance.now();
+    await container.remove({ force: true });
+    container = null;
+    const tCleanupEnd = performance.now();
 
-  const createMs = tCreateEnd - tCreateStart;
-  const startMs = tStartEnd - tStartStart;
-  const waitMs = tWaitEnd - tWaitStart;
-  const cleanupMs = tCleanupEnd - tCleanupStart;
-  const totalLifecycleMs = tCleanupEnd - tCreateStart;
-  const orchestrationOverheadMs = createMs + startMs + cleanupMs;
+    const createMs = tCreateEnd - tCreateStart;
+    const startMs = tStartEnd - tStartStart;
+    const waitMs = tWaitEnd - tWaitStart;
+    const cleanupMs = tCleanupEnd - tCleanupStart;
+    const totalLifecycleMs = tCleanupEnd - tCreateStart;
+    const orchestrationOverheadMs = createMs + startMs + cleanupMs;
 
-  return {
-    statusCode: waitResult.StatusCode,
-    createMs,
-    startMs,
-    waitMs,
-    cleanupMs,
-    orchestrationOverheadMs,
-    totalLifecycleMs
-  };
+    return {
+      statusCode: waitResult.StatusCode,
+      createMs,
+      startMs,
+      waitMs,
+      cleanupMs,
+      orchestrationOverheadMs,
+      totalLifecycleMs
+    };
+  } finally {
+    if (container) {
+      try { await container.remove({ force: true }); } catch {}
+    }
+    try {
+      await fs.promises.rm(benchWorkspace, { recursive: true, force: true });
+    } catch {}
+  }
+}
+
+async function testTimeoutEnforcement() {
+  const benchWorkspace = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'magnus-timeout-ws-'));
+  const binds = [`${benchWorkspace}:/workspace`];
+  let container = null;
+
+  try {
+    const t0 = performance.now();
+    container = await docker.createContainer({
+      Image: 'alpine:latest',
+      Cmd: ['/bin/sh', '-c', 'sleep 10'],
+      WorkingDir: '/workspace',
+      HostConfig: { Binds: binds }
+    });
+
+    await container.start();
+
+    // Enforce a strict 500ms timeout ceiling
+    const TIMEOUT_LIMIT_MS = 500;
+    const waitPromise = container.wait();
+    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Stage timed out')), TIMEOUT_LIMIT_MS));
+
+    let timedOut = false;
+    try {
+      await Promise.race([waitPromise, timeoutPromise]);
+    } catch (e) {
+      timedOut = true;
+      await container.kill().catch(() => {});
+    }
+
+    const tCleanup0 = performance.now();
+    await container.remove({ force: true });
+    container = null;
+    const tCleanup1 = performance.now();
+
+    const elapsed = performance.now() - t0;
+
+    return {
+      timedOut,
+      totalElapsedMs: Number(elapsed.toFixed(2)),
+      cleanupAfterTimeoutMs: Number((tCleanup1 - tCleanup0).toFixed(2))
+    };
+  } finally {
+    if (container) {
+      try { await container.remove({ force: true }); } catch {}
+    }
+    try {
+      await fs.promises.rm(benchWorkspace, { recursive: true, force: true });
+    } catch {}
+  }
 }
 
 async function executeHostShellStageLifecycle({
@@ -225,6 +288,11 @@ async function main() {
   const isolationCostMs = Number((totalStats.median - hostStats.median).toFixed(2));
   console.log(`Docker Sandbox Overhead: +${isolationCostMs} ms per stage (price of complete process & cgroup isolation).`);
 
+  // Timeout Enforcement & Force Cleanup Test
+  console.log('\n--- Timeout Enforcement & Clean Sandbox Teardown ---');
+  const timeoutMetrics = await testTimeoutEnforcement();
+  console.log(`  Timeout Triggered: ${timeoutMetrics.timedOut} | Elapsed: ${timeoutMetrics.totalElapsedMs} ms | Post-Timeout Container Cleanup: ${timeoutMetrics.cleanupAfterTimeoutMs} ms`);
+
   const results = {
     dockerStageLifecycle: {
       createStats,
@@ -235,6 +303,7 @@ async function main() {
       totalStats
     },
     concurrentContainerScaling: concurrencyResults,
+    timeoutEnforcement: timeoutMetrics,
     hostFallbackComparison: {
       hostShellStats: hostStats,
       dockerStats: totalStats,

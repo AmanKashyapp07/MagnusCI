@@ -132,31 +132,77 @@ async function benchmarkQueryRetrieval(repoId, iterations = 200) {
   return calcStats(latencies);
 }
 
-async function benchmarkConnectionPoolSaturation(repoId, concurrencyLevels = [10, 25, 50, 100]) {
+async function warmupPool() {
+  console.log('Warming up PostgreSQL connection pool to max allocation (25 connections)...');
+  const clients = [];
+  try {
+    for (let i = 0; i < 25; i++) {
+      clients.push(await pool.connect());
+    }
+    // Execute a simple check on each
+    await Promise.all(clients.map(c => c.query('SELECT 1')));
+  } finally {
+    for (const c of clients) c.release();
+  }
+  console.log(`Pool warmup complete. Total: ${pool.totalCount}, Idle: ${pool.idleCount}, Waiting: ${pool.waitingCount}`);
+}
+
+async function benchmarkConnectionPoolSaturation(repoId, concurrencyLevels = [10, 25, 50, 100], trials = 5) {
+  await warmupPool();
+
   const poolResults = {};
 
   for (const concurrency of concurrencyLevels) {
-    const latencies = [];
-    const tStart = performance.now();
+    const allAcquireTimes = [];
+    const allQueryTimes = [];
+    const allBatchTimes = [];
+    const maxWaitingCounts = [];
 
-    const tasks = Array.from({ length: concurrency }, async (_, idx) => {
-      const t0 = performance.now();
-      await pool.query(
-        "INSERT INTO builds (repository_id, commit_hash, status) VALUES ($1, $2, 'PENDING') RETURNING id",
-        [repoId, `burst-${concurrency}-${idx}`]
-      );
-      latencies.push(performance.now() - t0);
-    });
+    for (let t = 0; t < trials; t++) {
+      let maxWaitingThisTrial = 0;
+      const tStart = performance.now();
 
-    await Promise.all(tasks);
-    const totalTime = performance.now() - tStart;
-    const stats = calcStats(latencies);
+      const tasks = Array.from({ length: concurrency }, async (_, idx) => {
+        if (pool.waitingCount > maxWaitingThisTrial) maxWaitingThisTrial = pool.waitingCount;
+
+        const tAcquire0 = performance.now();
+        const client = await pool.connect();
+        const tAcquire1 = performance.now();
+        allAcquireTimes.push(tAcquire1 - tAcquire0);
+
+        try {
+          const tQuery0 = performance.now();
+          await client.query(
+            "INSERT INTO builds (repository_id, commit_hash, status) VALUES ($1, $2, 'PENDING') RETURNING id",
+            [repoId, `burst-${concurrency}-t${t}-${idx}`]
+          );
+          const tQuery1 = performance.now();
+          allQueryTimes.push(tQuery1 - tQuery0);
+        } finally {
+          client.release();
+        }
+      });
+
+      await Promise.all(tasks);
+      const batchTime = performance.now() - tStart;
+      allBatchTimes.push(batchTime);
+      maxWaitingCounts.push(maxWaitingThisTrial);
+    }
+
+    const batchStats = calcStats(allBatchTimes);
+    const acquireStats = calcStats(allAcquireTimes);
+    const queryStats = calcStats(allQueryTimes);
+    const throughputOpsSec = Number((concurrency / (batchStats.mean / 1000)).toFixed(2));
 
     poolResults[`Concurrency_${concurrency}`] = {
       concurrency,
-      totalTimeMs: Number(totalTime.toFixed(2)),
-      throughputOpsSec: Number((concurrency / (totalTime / 1000)).toFixed(2)),
-      latencyStats: stats
+      trials,
+      totalObservations: allAcquireTimes.length,
+      batchDurationStatsMs: batchStats,
+      throughputOpsSec,
+      acquireLatencyStatsMs: acquireStats,
+      queryExecutionStatsMs: queryStats,
+      maxPoolQueueWaitingObserved: Math.max(...maxWaitingCounts)
     };
   }
 
@@ -207,10 +253,13 @@ async function main() {
     });
 
     // 6. Pool saturation stress test
-    console.log('\n--- 5. Connection Pool Concurrency Saturation (Pool Max = 25) ---');
-    const poolStress = await benchmarkConnectionPoolSaturation(repoId, [10, 25, 50, 100]);
+    console.log('\n--- 5. Connection Pool Concurrency Saturation (Pool Max = 25, 5 Trials per Concurrency) ---');
+    const poolStress = await benchmarkConnectionPoolSaturation(repoId, [10, 25, 50, 100], 5);
     for (const [k, v] of Object.entries(poolStress)) {
-      console.log(`  ${k} (Active = ${v.concurrency}): Throughput = ${v.throughputOpsSec} ops/sec | Latency Median = ${v.latencyStats.median} ms, p95 = ${v.latencyStats.p95} ms, Max = ${v.latencyStats.max} ms`);
+      console.log(`  ${k} (Burst = ${v.concurrency}, ${v.trials} trials, ${v.totalObservations} obs):`);
+      console.log(`    Throughput: ${v.throughputOpsSec} ops/sec | Batch Duration Median: ${v.batchDurationStatsMs.median} ms`);
+      console.log(`    Acquire Wait: Median = ${v.acquireLatencyStatsMs.median} ms, p95 = ${v.acquireLatencyStatsMs.p95} ms, Max = ${v.acquireLatencyStatsMs.max} ms | Max Pool Queue Waiting: ${v.maxPoolQueueWaitingObserved}`);
+      console.log(`    Query Exec:   Median = ${v.queryExecutionStatsMs.median} ms, p95 = ${v.queryExecutionStatsMs.p95} ms`);
     }
 
     const results = {

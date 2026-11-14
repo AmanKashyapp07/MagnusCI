@@ -84,14 +84,14 @@ async function runControlledPipeline(pipelineDef, stageWorkMs = STAGE_WORK_MS) {
     if (stageName.includes('fail')) {
       await new Promise(r => setTimeout(r, stageWorkMs / 2));
       currentConcurrency--;
-      events.push({ stage: stageName, type: 'fail', time: performance.now() - tStart });
+      events.push({ stage: stageName, type: 'fail', time: performance.now() - tStart, duration: stageWorkMs / 2 });
       return false;
     }
 
     await new Promise(r => setTimeout(r, stageWorkMs));
     currentConcurrency--;
     const t1 = performance.now();
-    events.push({ stage: stageName, type: 'complete', time: t1 - tStart });
+    events.push({ stage: stageName, type: 'complete', time: t1 - tStart, duration: stageWorkMs });
     return true;
   };
 
@@ -99,15 +99,14 @@ async function runControlledPipeline(pipelineDef, stageWorkMs = STAGE_WORK_MS) {
   const tEnd = performance.now();
   const totalElapsed = tEnd - tStart;
 
-  // Theoretical sequential baseline: sum of durations of all executed stages
-  const executedStagesCount = events.filter(e => e.type === 'complete' || e.type === 'fail').length;
-  const sequentialBaselineMs = executedStagesCount * stageWorkMs;
+  // Theoretical sequential baseline: sum of actual work durations of all executed stages
+  const executedStages = events.filter(e => e.type === 'complete' || e.type === 'fail');
+  const executedStagesCount = executedStages.length;
+  const sequentialBaselineMs = executedStages.reduce((sum, e) => sum + (e.duration || stageWorkMs), 0);
   const speedupRatio = Number((sequentialBaselineMs / totalElapsed).toFixed(2));
 
   // Compute average concurrency overlap = sum(stage_active_time) / totalElapsed
-  const stageActiveTimeSum = events
-    .filter(e => e.type === 'complete')
-    .length * stageWorkMs;
+  const stageActiveTimeSum = executedStages.reduce((sum, e) => sum + (e.duration || stageWorkMs), 0);
   const avgConcurrency = Number((stageActiveTimeSum / totalElapsed).toFixed(2));
 
   return {
@@ -159,7 +158,7 @@ async function main() {
 
   const results = [];
   const csvRows = [];
-  const ITERATIONS = 10;
+  const ITERATIONS = 15;
 
   for (const topo of topologies) {
     console.log(`\nEvaluating: ${topo.name} (${ITERATIONS} iterations)...`);

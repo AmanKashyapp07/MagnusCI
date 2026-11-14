@@ -1,5 +1,49 @@
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
+const { execSync } = require('child_process');
+
+function getSystemProvenance() {
+  let gitCommit = 'unknown';
+  try {
+    gitCommit = execSync('git rev-parse HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {}
+
+  let redisVersion = 'unknown';
+  try {
+    const raw = execSync('export PATH=/usr/local/bin:/opt/homebrew/bin:$PATH; redis-server --version', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const match = raw.match(/v=([\d.]+)/);
+    if (match) redisVersion = match[1];
+  } catch {}
+
+  let pgVersion = 'unknown';
+  try {
+    const raw = execSync('export PATH=/usr/local/bin:/opt/homebrew/bin:$PATH; psql --version', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const match = raw.match(/(\d+\.[\d.]+)/);
+    if (match) pgVersion = match[1];
+  } catch {}
+
+  let dockerVersion = 'unknown';
+  try {
+    const raw = execSync('export PATH=/usr/local/bin:/opt/homebrew/bin:$PATH; docker --version', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const match = raw.match(/version ([\d.]+)/);
+    if (match) dockerVersion = match[1];
+  } catch {}
+
+  return {
+    gitCommit,
+    timestamp: new Date().toISOString(),
+    os: `${os.type()} ${os.release()} (${os.platform()})`,
+    arch: os.arch(),
+    cpu: os.cpus()[0]?.model || 'Unknown CPU',
+    cpuCores: os.cpus().length,
+    totalMemoryGB: Number((os.totalmem() / (1024 ** 3)).toFixed(2)),
+    nodeVersion: process.version,
+    redisVersion,
+    postgresVersion: pgVersion,
+    dockerVersion
+  };
+}
 
 function calcStats(numbers) {
   if (!numbers || numbers.length === 0) {
@@ -38,7 +82,8 @@ function calcStats(numbers) {
     p90: Number(p90.toFixed(3)),
     p95: Number(p95.toFixed(3)),
     p99: Number(p99.toFixed(3)),
-    stdDev: Number(stdDev.toFixed(3))
+    stdDev: Number(stdDev.toFixed(3)),
+    reliablePercentiles: count >= 30
   };
 }
 
@@ -46,8 +91,14 @@ function saveResultsJson(basename, data) {
   const dir = path.join(__dirname, 'results');
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   const filePath = path.join(dir, `${basename}.json`);
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
-  console.log(`Saved JSON results to: ${filePath}`);
+  
+  const payloadWithProvenance = {
+    metadata: getSystemProvenance(),
+    ...data
+  };
+
+  fs.writeFileSync(filePath, JSON.stringify(payloadWithProvenance, null, 2), 'utf8');
+  console.log(`Saved JSON results with system provenance to: ${filePath}`);
 }
 
 function saveResultsCsv(basename, headers, rows) {
@@ -70,6 +121,7 @@ function printStatsTable(title, statsMap) {
 }
 
 module.exports = {
+  getSystemProvenance,
   calcStats,
   saveResultsJson,
   saveResultsCsv,
