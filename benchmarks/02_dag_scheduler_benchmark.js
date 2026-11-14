@@ -251,15 +251,22 @@ async function benchmarkKahnVsReadinessFrontier() {
     return true;
   };
 
+  // Warmup both schedulers (5 iterations each)
+  for (let w = 0; w < 5; w++) {
+    await executeDAG(heterogeneousStages, getRunFn());
+    await executeKahnLevelBarrierDAG(heterogeneousStages, getRunFn());
+  }
+
+  const ITERATIONS = 30;
   const readinessTimes = [];
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < ITERATIONS; i++) {
     const t0 = performance.now();
     await executeDAG(heterogeneousStages, getRunFn());
     readinessTimes.push(performance.now() - t0);
   }
 
   const kahnTimes = [];
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < ITERATIONS; i++) {
     const t0 = performance.now();
     await executeKahnLevelBarrierDAG(heterogeneousStages, getRunFn());
     kahnTimes.push(performance.now() - t0);
@@ -353,72 +360,73 @@ async function main() {
   }
 
   // 3. Bounded Concurrency Benchmark Suite (1, 2, 4, 8)
-  console.log('\n--- 3. Bounded Concurrency Scaling (Limits: 1, 2, 4, 8) ---');
+  console.log('\n--- 3. Bounded Concurrency Scaling (Limits: 1, 2, 4, 8, N=35 iterations) ---');
   const concurrencyLimits = [1, 2, 4, 8];
+  const BOUNDED_ITERATIONS = 35;
 
   // A. 10 Independent Stages (5ms work per stage)
-  console.log('\nA. Workload: 10 Independent Stages (5ms/stage)...');
+  console.log(`\nA. Workload: 10 Independent Stages (5ms/stage, ${BOUNDED_ITERATIONS} iterations)...`);
   const ind10 = generateIndependentDAG(10);
   for (const limit of concurrencyLimits) {
-    const res = await benchmarkBoundedConcurrency('10_Independent', ind10, limit, () => 5, 8);
+    const res = await benchmarkBoundedConcurrency('10_Independent', ind10, limit, () => 5, BOUNDED_ITERATIONS);
     boundedResults.push(res);
     boundedCsvRows.push([
       '10_Independent', 10, limit, res.maxObservedConcurrency, res.avgConcurrency,
       res.durationStats.median, res.durationStats.p95, res.durationStats.p99, 'PASSED'
     ]);
-    console.log(`  Limit ${limit}: Median = ${res.durationStats.median}ms (p95: ${res.durationStats.p95}ms) | Max Active: ${res.maxObservedConcurrency} | Avg: ${res.avgConcurrency}`);
+    console.log(`  Limit ${limit}: Median = ${res.durationStats.median}ms (p95: ${res.durationStats.p95}ms, p99: ${res.durationStats.p99}ms) | Max Active: ${res.maxObservedConcurrency} | Avg: ${res.avgConcurrency}`);
   }
 
   // B. 50 Independent Stages (3ms work per stage)
-  console.log('\nB. Workload: 50 Independent Stages (3ms/stage)...');
+  console.log(`\nB. Workload: 50 Independent Stages (3ms/stage, ${BOUNDED_ITERATIONS} iterations)...`);
   const ind50 = generateIndependentDAG(50);
   for (const limit of concurrencyLimits) {
-    const res = await benchmarkBoundedConcurrency('50_Independent', ind50, limit, () => 3, 6);
+    const res = await benchmarkBoundedConcurrency('50_Independent', ind50, limit, () => 3, BOUNDED_ITERATIONS);
     boundedResults.push(res);
     boundedCsvRows.push([
       '50_Independent', 50, limit, res.maxObservedConcurrency, res.avgConcurrency,
       res.durationStats.median, res.durationStats.p95, res.durationStats.p99, 'PASSED'
     ]);
-    console.log(`  Limit ${limit}: Median = ${res.durationStats.median}ms (p95: ${res.durationStats.p95}ms) | Max Active: ${res.maxObservedConcurrency} | Avg: ${res.avgConcurrency}`);
+    console.log(`  Limit ${limit}: Median = ${res.durationStats.median}ms (p95: ${res.durationStats.p95}ms, p99: ${res.durationStats.p99}ms) | Max Active: ${res.maxObservedConcurrency} | Avg: ${res.avgConcurrency}`);
   }
 
   // C. 100 Independent Stages (2ms work per stage)
-  console.log('\nC. Workload: 100 Independent Stages (2ms/stage)...');
+  console.log(`\nC. Workload: 100 Independent Stages (2ms/stage, ${BOUNDED_ITERATIONS} iterations)...`);
   const ind100 = generateIndependentDAG(100);
   for (const limit of concurrencyLimits) {
-    const res = await benchmarkBoundedConcurrency('100_Independent', ind100, limit, () => 2, 5);
+    const res = await benchmarkBoundedConcurrency('100_Independent', ind100, limit, () => 2, BOUNDED_ITERATIONS);
     boundedResults.push(res);
     boundedCsvRows.push([
       '100_Independent', 100, limit, res.maxObservedConcurrency, res.avgConcurrency,
       res.durationStats.median, res.durationStats.p95, res.durationStats.p99, 'PASSED'
     ]);
-    console.log(`  Limit ${limit}: Median = ${res.durationStats.median}ms (p95: ${res.durationStats.p95}ms) | Max Active: ${res.maxObservedConcurrency} | Avg: ${res.avgConcurrency}`);
+    console.log(`  Limit ${limit}: Median = ${res.durationStats.median}ms (p95: ${res.durationStats.p95}ms, p99: ${res.durationStats.p99}ms) | Max Active: ${res.maxObservedConcurrency} | Avg: ${res.avgConcurrency}`);
   }
 
   // D. Diamond Topology (1 Setup -> 20 Workers [5ms] -> 1 Teardown [5ms])
-  console.log('\nD. Workload: Diamond Topology (22 Stages)...');
+  console.log(`\nD. Workload: Diamond Topology (22 Stages, ${BOUNDED_ITERATIONS} iterations)...`);
   const diamond22 = generateDiamondDAG(20);
   for (const limit of concurrencyLimits) {
-    const res = await benchmarkBoundedConcurrency('Diamond_22Stages', diamond22, limit, () => 5, 8);
+    const res = await benchmarkBoundedConcurrency('Diamond_22Stages', diamond22, limit, () => 5, BOUNDED_ITERATIONS);
     boundedResults.push(res);
     boundedCsvRows.push([
       'Diamond_22Stages', 22, limit, res.maxObservedConcurrency, res.avgConcurrency,
       res.durationStats.median, res.durationStats.p95, res.durationStats.p99, 'PASSED'
     ]);
-    console.log(`  Limit ${limit}: Median = ${res.durationStats.median}ms (p95: ${res.durationStats.p95}ms) | Max Active: ${res.maxObservedConcurrency} | Avg: ${res.avgConcurrency}`);
+    console.log(`  Limit ${limit}: Median = ${res.durationStats.median}ms (p95: ${res.durationStats.p95}ms, p99: ${res.durationStats.p99}ms) | Max Active: ${res.maxObservedConcurrency} | Avg: ${res.avgConcurrency}`);
   }
 
   // E. Mixed Duration Tasks
-  console.log('\nE. Workload: Mixed-Duration Pipeline (8 Stages, 5ms-30ms)...');
+  console.log(`\nE. Workload: Mixed-Duration Pipeline (8 Stages, 5ms-30ms, ${BOUNDED_ITERATIONS} iterations)...`);
   const mixedDAG = generateMixedDurationDAG();
   for (const limit of concurrencyLimits) {
-    const res = await benchmarkBoundedConcurrency('Mixed_Durations', mixedDAG, limit, (_name, cfg) => cfg.duration, 8);
+    const res = await benchmarkBoundedConcurrency('Mixed_Durations', mixedDAG, limit, (_name, cfg) => cfg.duration, BOUNDED_ITERATIONS);
     boundedResults.push(res);
     boundedCsvRows.push([
       'Mixed_Durations', 8, limit, res.maxObservedConcurrency, res.avgConcurrency,
       res.durationStats.median, res.durationStats.p95, res.durationStats.p99, 'PASSED'
     ]);
-    console.log(`  Limit ${limit}: Median = ${res.durationStats.median}ms (p95: ${res.durationStats.p95}ms) | Max Active: ${res.maxObservedConcurrency} | Avg: ${res.avgConcurrency}`);
+    console.log(`  Limit ${limit}: Median = ${res.durationStats.median}ms (p95: ${res.durationStats.p95}ms, p99: ${res.durationStats.p99}ms) | Max Active: ${res.maxObservedConcurrency} | Avg: ${res.avgConcurrency}`);
   }
 
   // F. Failure Handling under Bounded Concurrency

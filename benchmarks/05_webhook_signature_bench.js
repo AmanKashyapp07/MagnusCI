@@ -174,8 +174,10 @@ async function main() {
   const resTampered = await benchmarkMiddlewareInvocation({ headers: { 'x-hub-signature-256': validSig }, rawBody: tamperedPayload }, {});
   console.log(`D. Tampered Payload Rejection: HTTP ${resTampered.status} -> ${resTampered.status === 401 ? 'PASSED' : 'FAILED'}`);
 
-  // Test E: Timing-Safe vs Standard String Equality
-  console.log('\n--- 4. Constant-Time TimingSafeEqual vs Insecure String Equality ---');
+  // Test E: Timing-Safe Comparison Sanity Check
+  console.log('\n--- 4. Constant-Time TimingSafeEqual Comparison (Empirical Sanity Check) ---');
+  console.log('NOTE: Evaluates whether crypto.timingSafeEqual exhibits observable median latency differences');
+  console.log('between identical, early-differing, and late-differing digests under local runtime execution.');
   const digest1 = Buffer.from('sha256=' + crypto.createHmac('sha256', TEST_SECRET).update(validPayload).digest('hex'));
   const digest2Match = Buffer.from(digest1);
   const digest3DiffFirstByte = Buffer.from(digest1);
@@ -201,7 +203,7 @@ async function main() {
     compareTimesDiffLate.push((performance.now() - t0) * 1000);
   }
 
-  printStatsTable('Constant-Time Comparison Invariant (ns)', {
+  printStatsTable('Constant-Time Comparison Timing Sanity Check (µs)', {
     'Matching Digest (µs)': calcStats(compareTimesMatch),
     'Early Diff Digest (µs)': calcStats(compareTimesDiffEarly),
     'Late Diff Digest (µs)': calcStats(compareTimesDiffLate)

@@ -196,6 +196,7 @@ async function main() {
       label,
       1,
       res.throughputChunksSec,
+      res.throughputClientEventsSec,
       res.throughputMBPerSec,
       res.publishStats.median,
       res.publishStats.p95,
@@ -224,6 +225,7 @@ async function main() {
       '1KB',
       clients,
       res.throughputChunksSec,
+      res.throughputClientEventsSec,
       res.throughputMBPerSec,
       res.publishStats.median,
       res.publishStats.p95,
@@ -231,7 +233,7 @@ async function main() {
       res.deliveryStats.p95
     ]);
 
-    console.log(`  Fanout ${clients} Clients: ${res.throughputClientEventsSec} events/sec delivered | Delivery Median: ${res.deliveryStats.median} ms, p95: ${res.deliveryStats.p95} ms, p99: ${res.deliveryStats.p99} ms`);
+    console.log(`  Fanout ${clients} Clients: ${res.throughputChunksSec} unique published chunks/sec -> ${res.throughputClientEventsSec} aggregate client deliveries/sec | Delivery Median: ${res.deliveryStats.median} ms, p95: ${res.deliveryStats.p95} ms, p99: ${res.deliveryStats.p99} ms`);
   }
 
   // Cleanup
@@ -240,12 +242,17 @@ async function main() {
   gateway.ioServer.close();
   await new Promise(r => gateway.server.close(r));
 
-  saveResultsJson('06_logging_realtime_bench', results);
+  saveResultsJson('06_logging_realtime_bench', {
+    methodologyNote: 'Synthetic local benchmark of worker Redis Pub/Sub to Socket.IO bridge with mock WebSocket clients on loopback interface.',
+    results
+  });
+
   saveResultsCsv('06_logging_realtime_bench', [
     'TestCategory',
     'PayloadSize',
     'Clients',
-    'ThroughputChunksSec',
+    'UniqueChunksPublishedSec',
+    'AggregateClientDeliveriesSec',
     'ThroughputMBPerSec',
     'PublishMedianMs',
     'PublishP95Ms',

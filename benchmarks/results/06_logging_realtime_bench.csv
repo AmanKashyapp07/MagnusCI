@@ -1,8 +1,8 @@
-TestCategory,PayloadSize,Clients,ThroughputChunksSec,ThroughputMBPerSec,PublishMedianMs,PublishP95Ms,DeliveryMedianMs,DeliveryP95Ms
-PayloadScaling,128B,1,18040.16,2.2,0.051,0.103,0.104,0.219
-PayloadScaling,1KB,1,20677.02,20.19,0.039,0.089,0.093,0.214
-PayloadScaling,16KB,1,6920.08,108.13,0.131,0.218,0.382,0.608
-PayloadScaling,64KB,1,2323.41,145.21,0.36,0.654,1.133,1.732
-ClientFanout,1KB,1,21335.04,20.84,0.044,0.068,0.078,0.122
-ClientFanout,1KB,5,14967.52,14.62,0.063,0.104,0.115,0.246
-ClientFanout,1KB,20,6585.13,6.43,0.15,0.266,0.343,0.546
+TestCategory,PayloadSize,Clients,UniqueChunksPublishedSec,AggregateClientDeliveriesSec,ThroughputMBPerSec,PublishMedianMs,PublishP95Ms,DeliveryMedianMs,DeliveryP95Ms
+PayloadScaling,128B,1,19517.99,19517.99,2.38,0.043,0.083,0.094,0.164
+PayloadScaling,1KB,1,20418.77,20418.77,19.94,0.044,0.066,0.089,0.137
+PayloadScaling,16KB,1,7278.46,7278.46,113.73,0.13,0.192,0.386,0.439
+PayloadScaling,64KB,1,2419.3,2419.3,151.21,0.356,0.565,1.133,1.688
+ClientFanout,1KB,1,19837.37,19837.37,19.37,0.049,0.068,0.08,0.119
+ClientFanout,1KB,5,15727.19,78635.93,15.36,0.06,0.096,0.113,0.209
+ClientFanout,1KB,20,6789.24,135784.85,6.63,0.14,0.247,0.322,0.517

@@ -1,14 +1,14 @@
-[
-  {
+{
+  "0": {
     "topology": "1. Fully Sequential",
     "stageDurationMs": 200,
     "executedStages": 4,
     "sequentialBaselineMs": 800,
-    "measuredMedianMs": 805.145,
-    "measuredP95Ms": 805.873,
+    "measuredMedianMs": 804.9,
+    "measuredP95Ms": 805.909,
     "speedupRatio": 0.99,
     "maxConcurrency": 1,
-    "avgConcurrency": 0.99,
+    "avgConcurrency": 1,
     "orderVerificationPassed": true,
     "finalStates": {
       "stage_1": "SUCCESS",
@@ -17,16 +17,16 @@
       "stage_4": "SUCCESS"
     }
   },
-  {
+  "1": {
     "topology": "2. Independent Parallel",
     "stageDurationMs": 200,
     "executedStages": 4,
     "sequentialBaselineMs": 800,
-    "measuredMedianMs": 201.325,
-    "measuredP95Ms": 201.422,
+    "measuredMedianMs": 201.29,
+    "measuredP95Ms": 201.526,
     "speedupRatio": 3.97,
     "maxConcurrency": 4,
-    "avgConcurrency": 3.97,
+    "avgConcurrency": 3.99,
     "orderVerificationPassed": true,
     "finalStates": {
       "stage_1": "SUCCESS",
@@ -35,13 +35,13 @@
       "stage_4": "SUCCESS"
     }
   },
-  {
+  "2": {
     "topology": "3. Mixed Diamond",
     "stageDurationMs": 200,
     "executedStages": 5,
     "sequentialBaselineMs": 1000,
-    "measuredMedianMs": 603.36,
-    "measuredP95Ms": 603.542,
+    "measuredMedianMs": 603.59,
+    "measuredP95Ms": 604.647,
     "speedupRatio": 1.66,
     "maxConcurrency": 3,
     "avgConcurrency": 1.66,
@@ -54,16 +54,16 @@
       "package": "SUCCESS"
     }
   },
-  {
+  "3": {
     "topology": "4. Branch Failure",
     "stageDurationMs": 200,
     "executedStages": 4,
-    "sequentialBaselineMs": 800,
-    "measuredMedianMs": 603.61,
-    "measuredP95Ms": 603.972,
-    "speedupRatio": 1.33,
+    "sequentialBaselineMs": 700,
+    "measuredMedianMs": 602.95,
+    "measuredP95Ms": 604.376,
+    "speedupRatio": 1.16,
     "maxConcurrency": 2,
-    "avgConcurrency": 1,
+    "avgConcurrency": 1.16,
     "orderVerificationPassed": true,
     "finalStates": {
       "setup": "SUCCESS",
@@ -74,13 +74,13 @@
       "final_sink": "PENDING"
     }
   },
-  {
+  "4": {
     "topology": "5. Multi Independent Trees",
     "stageDurationMs": 200,
     "executedStages": 4,
     "sequentialBaselineMs": 800,
-    "measuredMedianMs": 402.395,
-    "measuredP95Ms": 402.546,
+    "measuredMedianMs": 402.27,
+    "measuredP95Ms": 402.715,
     "speedupRatio": 1.99,
     "maxConcurrency": 2,
     "avgConcurrency": 1.99,
@@ -91,5 +91,18 @@
       "tree2_a": "SUCCESS",
       "tree2_b": "SUCCESS"
     }
+  },
+  "metadata": {
+    "gitCommit": "746a00b7a202a06a493cd79cd007d027ba11837d",
+    "timestamp": "2026-11-14T08:16:24.855Z",
+    "os": "Darwin 27.2.0 (darwin)",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpuCores": 10,
+    "totalMemoryGB": 16,
+    "nodeVersion": "v22.20.0",
+    "redisVersion": "8.8.0",
+    "postgresVersion": "14.20",
+    "dockerVersion": "29.5.2"
   }
-]
+}
