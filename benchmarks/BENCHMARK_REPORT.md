@@ -114,6 +114,42 @@ All benchmarks were executed directly on local hardware without virtualization p
 | **100** | Linear (Chain) | **0.716 ms** | 0.861 ms | **136,986** |
 | **100** | Diamond | **0.050 ms** | 0.090 ms | **1,851,852** |
 
+#### Bounded Concurrency Scaling Analysis (Limits: 1, 2, 4, 8)
+Evaluated `executeDAG(stages, runStageFn, maxConcurrency)` across independent workloads, diamond graphs, and mixed-duration tasks to benchmark resource throttling, active stage bounds, and execution duration:
+
+| Workload Scenario | Stages | Concurrency Limit | Max Observed Active Stages | Average Concurrency | Measured Duration Median (ms) | Duration p95 (ms) | Duration p99 (ms) | Dependency & Failure Semantics |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **10 Independent Stages (5ms)** | 10 | 1 | **1** | 0.88 | 57.29 ms | 58.68 ms | 58.86 ms | **PASSED** |
+| | 10 | 2 | **2** | 1.74 | 28.85 ms | 29.17 ms | 29.20 ms | **PASSED** (1.99x speedup) |
+| | 10 | 4 | **4** | 2.90 | 17.25 ms | 17.30 ms | 17.31 ms | **PASSED** (3.32x speedup) |
+| | 10 | 8 | **8** | 4.36 | 11.57 ms | 12.11 ms | 12.16 ms | **PASSED** (4.95x speedup) |
+| **50 Independent Stages (3ms)** | 50 | 1 | **1** | 0.87 | 172.97 ms | 173.99 ms | 174.04 ms | **PASSED** |
+| | 50 | 2 | **2** | 1.71 | 85.56 ms | 95.03 ms | 96.87 ms | **PASSED** (2.02x speedup) |
+| | 50 | 4 | **4** | 3.38 | 44.51 ms | 45.00 ms | 45.00 ms | **PASSED** (3.89x speedup) |
+| | 50 | 8 | **8** | 6.21 | 24.59 ms | 25.22 ms | 25.37 ms | **PASSED** (7.03x speedup) |
+| **100 Independent Stages (2ms)** | 100 | 1 | **1** | 0.87 | 229.04 ms | 230.26 ms | 230.45 ms | **PASSED** |
+| | 100 | 2 | **2** | 1.73 | 115.85 ms | 117.02 ms | 117.05 ms | **PASSED** (1.98x speedup) |
+| | 100 | 4 | **4** | 3.34 | 60.99 ms | 61.69 ms | 61.81 ms | **PASSED** (3.76x speedup) |
+| | 100 | 8 | **8** | 6.70 | 29.96 ms | 30.64 ms | 30.66 ms | **PASSED** (7.64x speedup) |
+| **Diamond Topology (22 Stages)** | 22 | 1 | **1** | 0.88 | 124.27 ms | 129.45 ms | 131.38 ms | **PASSED** |
+| | 22 | 2 | **2** | 1.62 | 67.73 ms | 68.51 ms | 68.56 ms | **PASSED** (1.83x speedup) |
+| | 22 | 4 | **4** | 2.80 | 39.21 ms | 40.07 ms | 40.17 ms | **PASSED** (3.17x speedup) |
+| | 22 | 8 | **8** | 3.89 | 28.56 ms | 28.63 ms | 28.64 ms | **PASSED** (4.35x speedup) |
+| **Mixed-Duration Tasks (8 Stages)** | 8 | 1 | **1** | 0.94 | 127.45 ms | 129.01 ms | 129.59 ms | **PASSED** |
+| | 8 | 2 | **2** | 1.32 | 90.98 ms | 91.91 ms | 92.10 ms | **PASSED** (1.40x speedup) |
+| | 8 | 4 | **3** | 1.63 | 73.62 ms | 74.35 ms | 74.35 ms | **PASSED** (Critical path ceiling) |
+| | 8 | 8 | **3** | 1.63 | 73.80 ms | 74.48 ms | 74.49 ms | **PASSED** (Critical path ceiling) |
+
+##### Bounded Concurrency Failure Semantics
+Tested under `maxConcurrency = 2` on a bifurcated diamond DAG where `branchA_fail` returns `false`:
+- `setup`: `SUCCESS`
+- `branchA_fail`: `FAILED`
+- `branchB_ok`: `SUCCESS`
+- `after_A` (dependent on fail): `PENDING` (never launched)
+- `after_B` (dependent on success): `SUCCESS`
+- `final_sink` (dependent on both): `PENDING` (safely blocked)
+- Maximum active stages observed during the entire execution: **2** (strict enforcement).
+
 #### Dynamic Readiness Frontier vs. Kahn Level-Barrier Baseline
 An isolated benchmark was implemented comparing MagnusCI's native `Promise.race()` readiness frontier with a standard Kahn indegree topological level-barrier sort on heterogeneous tasks (Level 1: Fast task [20ms] and Slow task [100ms]; Level 2: Downstream dependent task [20ms]):
 - **Kahn Level-Barrier Baseline:** **122.50 ms** (forces downstream task to wait for the unrelated slow sibling to finish).

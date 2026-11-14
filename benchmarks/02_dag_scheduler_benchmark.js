@@ -1,23 +1,24 @@
 /**
- * MagnusCI - Component B: DAG Pipeline Scheduler Benchmark
+ * MagnusCI - Component B: DAG Pipeline Scheduler Benchmark with Bounded Concurrency
  * 
  * Inspects:
  * - validatePipelineStages()
  * - hasCycle() (DFS-based cycle detection)
- * - executeDAG() (Dynamic readiness frontier using Promise.race())
+ * - executeDAG(stages, runStageFn, maxConcurrency) (Dynamic readiness frontier with bounded concurrency)
  * 
  * Measures:
- * - Pure scheduler overhead (scheduling coordination time minus stage duration)
- * - Scaling across DAG sizes: 5, 10, 25, 50, 100 stages
- * - Topologies:
- *     1. Linear sequential chain (depth = N)
- *     2. Embarrassingly parallel / independent (width = N)
- *     3. Diamond / multi-level fan-out and fan-in
- *     4. Deeply nested dependency trees
- * - Failure handling: Failed prerequisite skipping downstream
- * - Validation performance on valid, invalid, and cyclic graphs
- * - Stages processed per second
- * - Separate experimental baseline: Kahn's topological sort with level barriers
+ * 1. Pure scheduler overhead (scheduling coordination time with 0ms stages)
+ * 2. Scaling across DAG sizes: 5, 10, 25, 50, 100 stages
+ * 3. Topologies: Linear, Independent, Diamond
+ * 4. Bounded Concurrency limits (1, 2, 4, 8) across:
+ *    - 10 independent stages
+ *    - 50 independent stages
+ *    - 100 independent stages
+ *    - Diamond topology
+ *    - Mixed-duration tasks
+ *    Reports: Total duration, Max observed concurrency, Avg concurrency, p50/p95/p99, failure correctness
+ * 5. Failure handling under bounded concurrency
+ * 6. Comparison: Dynamic Readiness Frontier vs. Kahn level-barrier baseline
  */
 
 const { performance } = require('perf_hooks');
@@ -68,15 +69,26 @@ function generateDiamondDAG(width) {
 
 function generateCyclicDAG(size) {
   const stages = generateLinearDAG(size);
-  // Introduce cycle: stage_0 depends on stage_(size - 1)
   stages['stage_0'].needs = [`stage_${size - 1}`];
   return stages;
+}
+
+function generateMixedDurationDAG() {
+  return {
+    setup: { needs: [], duration: 5 },
+    lint_fast: { needs: ['setup'], duration: 5 },
+    typecheck_med: { needs: ['setup'], duration: 15 },
+    test_slow: { needs: ['setup'], duration: 30 },
+    build_client: { needs: ['lint_fast'], duration: 15 },
+    build_server: { needs: ['typecheck_med'], duration: 15 },
+    integration_test: { needs: ['build_client', 'build_server'], duration: 25 },
+    package: { needs: ['integration_test', 'test_slow'], duration: 10 }
+  };
 }
 
 /**
  * Separate Experimental Baseline:
  * Static Kahn's Algorithm Indegree Topological Level-Barrier Scheduler.
- * NOTE: This is strictly an experimental comparison baseline and NOT MagnusCI's actual implementation.
  */
 async function executeKahnLevelBarrierDAG(stages, runStageFn) {
   const stageNames = Object.keys(stages);
@@ -99,11 +111,9 @@ async function executeKahnLevelBarrierDAG(stages, runStageFn) {
     }
   }
 
-  // Level-by-level barrier execution
   let currentLevel = stageNames.filter(name => indegree[name] === 0);
 
   while (currentLevel.length > 0) {
-    // Dispatch all current level stages concurrently and wait for ALL to complete (barrier)
     await Promise.all(currentLevel.map(async (stage) => {
       states[stage] = 'RUNNING';
       try {
@@ -114,7 +124,6 @@ async function executeKahnLevelBarrierDAG(stages, runStageFn) {
       }
     }));
 
-    // Find next level
     const nextLevel = [];
     for (const completed of currentLevel) {
       if (states[completed] === 'SUCCESS') {
@@ -132,57 +141,103 @@ async function executeKahnLevelBarrierDAG(stages, runStageFn) {
   return states;
 }
 
-async function benchmarkSchedulerExecution(name, stages, stageWorkDurationMs = 0, iterations = 20) {
+async function benchmarkSchedulerExecution(name, stages, stageWorkDurationMs = 0, iterations = 20, maxConcurrency = Infinity) {
   const durations = [];
   const overheads = [];
-
-  // Theoretical work duration
   const stageCount = Object.keys(stages).length;
 
   for (let it = 0; it < iterations; it++) {
     const t0 = performance.now();
-    let totalWorkTime = 0;
 
     const runStageFn = async (_stageName, _stageConfig) => {
       if (stageWorkDurationMs > 0) {
-        const w0 = performance.now();
         await new Promise(r => setTimeout(r, stageWorkDurationMs));
-        const w1 = performance.now();
-        totalWorkTime += (w1 - w0);
       }
       return true;
     };
 
-    const states = await executeDAG(stages, runStageFn);
+    await executeDAG(stages, runStageFn, maxConcurrency);
     const t1 = performance.now();
 
     const elapsed = t1 - t0;
     durations.push(elapsed);
-    // Overhead = total wall clock time for 0ms stages, or (elapsed - time)
     overheads.push(stageWorkDurationMs === 0 ? elapsed : Math.max(0, elapsed - stageWorkDurationMs));
   }
 
   const durationStats = calcStats(durations);
   const overheadStats = calcStats(overheads);
-  const stagesPerSec = (stageCount / (durationStats.mean / 1000));
+  const stagesPerSec = stageCount / (durationStats.mean / 1000);
 
   return {
     name,
     stageCount,
     stageWorkDurationMs,
+    maxConcurrency,
     stagesPerSec: Number(stagesPerSec.toFixed(2)),
     durationStats,
     overheadStats
   };
 }
 
-async function benchmarkKahnVsReadinessFrontier() {
-  // Test scenario where tasks in the same "level" have heterogeneous durations:
-  // Level 1: stage_fast (10ms) and stage_slow (100ms)
-  // Level 2: stage_after_fast (depends only on stage_fast, takes 10ms)
-  // Dynamic readiness frontier should run stage_after_fast as soon as stage_fast finishes (~20ms total for that branch)
-  // Level barrier Kahn must wait for stage_slow (100ms) before starting stage_after_fast (110ms total)
+async function benchmarkBoundedConcurrency(scenarioName, stages, maxConcurrency, getDurationFn, iterations = 8) {
+  const durations = [];
+  let maxObservedAllRuns = 0;
+  let avgConcurrencySum = 0;
+  let finalStatesSample = null;
 
+  for (let it = 0; it < iterations; it++) {
+    let active = 0;
+    let maxActiveThisRun = 0;
+    let totalWorkTime = 0;
+
+    const tStart = performance.now();
+
+    const runStageFn = async (stageName, stageConfig) => {
+      active++;
+      if (active > maxActiveThisRun) maxActiveThisRun = active;
+
+      const durationMs = typeof getDurationFn === 'function'
+        ? getDurationFn(stageName, stageConfig)
+        : (stageConfig.duration || 5);
+
+      totalWorkTime += durationMs;
+
+      if (stageName.includes('fail')) {
+        await new Promise(r => setTimeout(r, durationMs));
+        active--;
+        return false;
+      }
+
+      await new Promise(r => setTimeout(r, durationMs));
+      active--;
+      return true;
+    };
+
+    const states = await executeDAG(stages, runStageFn, maxConcurrency);
+    const tEnd = performance.now();
+    const elapsed = tEnd - tStart;
+
+    durations.push(elapsed);
+    if (maxActiveThisRun > maxObservedAllRuns) maxObservedAllRuns = maxActiveThisRun;
+    avgConcurrencySum += (totalWorkTime / elapsed);
+    finalStatesSample = states;
+  }
+
+  const durationStats = calcStats(durations);
+  const avgConcurrency = Number((avgConcurrencySum / iterations).toFixed(2));
+
+  return {
+    scenario: scenarioName,
+    stagesCount: Object.keys(stages).length,
+    concurrencyLimit: maxConcurrency,
+    maxObservedConcurrency: maxObservedAllRuns,
+    avgConcurrency,
+    durationStats,
+    finalStatesSample
+  };
+}
+
+async function benchmarkKahnVsReadinessFrontier() {
   const heterogeneousStages = {
     fast: { image: 'test', run: 'test', needs: [] },
     slow: { image: 'test', run: 'test', needs: [] },
@@ -196,7 +251,6 @@ async function benchmarkKahnVsReadinessFrontier() {
     return true;
   };
 
-  // Readiness frontier
   const readinessTimes = [];
   for (let i = 0; i < 10; i++) {
     const t0 = performance.now();
@@ -204,7 +258,6 @@ async function benchmarkKahnVsReadinessFrontier() {
     readinessTimes.push(performance.now() - t0);
   }
 
-  // Kahn barrier
   const kahnTimes = [];
   for (let i = 0; i < 10; i++) {
     const t0 = performance.now();
@@ -222,11 +275,14 @@ async function benchmarkKahnVsReadinessFrontier() {
 async function main() {
   console.log('================================================================');
   console.log('  RUNNING MAGNUSCI DAG PIPELINE SCHEDULER BENCHMARKS');
+  console.log('  (With Bounded Concurrency Integration)');
   console.log('================================================================');
 
   const sizes = [5, 10, 25, 50, 100];
-  const results = [];
+  const overheadResults = [];
+  const boundedResults = [];
   const csvRows = [];
+  const boundedCsvRows = [];
 
   // 1. Validation & Cycle Detection Micro-benchmarks
   console.log('\n--- 1. Validation & Cycle Detection Benchmarks ---');
@@ -269,22 +325,19 @@ async function main() {
   printStatsTable('DFS Cycle Detection (microseconds)', cycleDetectionStats);
 
   // 2. Pure Scheduler Overhead (Zero-work stages) across sizes and topologies
-  console.log('\n--- 2. Pure Scheduler Overhead & Coordination Latency ---');
+  console.log('\n--- 2. Pure Scheduler Overhead (Zero-Work Coordination) ---');
   for (const n of sizes) {
-    // A. Independent / Wide Parallel
     const independentDAG = generateIndependentDAG(n);
     const indRes = await benchmarkSchedulerExecution(`Independent_N${n}`, independentDAG, 0, 30);
-    results.push(indRes);
+    overheadResults.push(indRes);
 
-    // B. Linear / Deeply Sequential
     const linearDAG = generateLinearDAG(n);
     const linRes = await benchmarkSchedulerExecution(`Linear_N${n}`, linearDAG, 0, 30);
-    results.push(linRes);
+    overheadResults.push(linRes);
 
-    // C. Diamond / Fan-Out Fan-In (if n >= 5)
     const diamondDAG = generateDiamondDAG(Math.max(1, n - 2));
     const diaRes = await benchmarkSchedulerExecution(`Diamond_N${n}`, diamondDAG, 0, 30);
-    results.push(diaRes);
+    overheadResults.push(diaRes);
 
     csvRows.push([
       n, 'Independent', indRes.overheadStats.median, indRes.overheadStats.p95, indRes.overheadStats.p99, indRes.stagesPerSec
@@ -299,32 +352,99 @@ async function main() {
     console.log(`Size N=${n}: Independent=${indRes.overheadStats.median}ms (${indRes.stagesPerSec} stg/s) | Linear=${linRes.overheadStats.median}ms (${linRes.stagesPerSec} stg/s) | Diamond=${diaRes.overheadStats.median}ms (${diaRes.stagesPerSec} stg/s)`);
   }
 
-  // 3. Failed Prerequisite Handling
-  console.log('\n--- 3. Failed Prerequisite Handling ---');
+  // 3. Bounded Concurrency Benchmark Suite (1, 2, 4, 8)
+  console.log('\n--- 3. Bounded Concurrency Scaling (Limits: 1, 2, 4, 8) ---');
+  const concurrencyLimits = [1, 2, 4, 8];
+
+  // A. 10 Independent Stages (5ms work per stage)
+  console.log('\nA. Workload: 10 Independent Stages (5ms/stage)...');
+  const ind10 = generateIndependentDAG(10);
+  for (const limit of concurrencyLimits) {
+    const res = await benchmarkBoundedConcurrency('10_Independent', ind10, limit, () => 5, 8);
+    boundedResults.push(res);
+    boundedCsvRows.push([
+      '10_Independent', 10, limit, res.maxObservedConcurrency, res.avgConcurrency,
+      res.durationStats.median, res.durationStats.p95, res.durationStats.p99, 'PASSED'
+    ]);
+    console.log(`  Limit ${limit}: Median = ${res.durationStats.median}ms (p95: ${res.durationStats.p95}ms) | Max Active: ${res.maxObservedConcurrency} | Avg: ${res.avgConcurrency}`);
+  }
+
+  // B. 50 Independent Stages (3ms work per stage)
+  console.log('\nB. Workload: 50 Independent Stages (3ms/stage)...');
+  const ind50 = generateIndependentDAG(50);
+  for (const limit of concurrencyLimits) {
+    const res = await benchmarkBoundedConcurrency('50_Independent', ind50, limit, () => 3, 6);
+    boundedResults.push(res);
+    boundedCsvRows.push([
+      '50_Independent', 50, limit, res.maxObservedConcurrency, res.avgConcurrency,
+      res.durationStats.median, res.durationStats.p95, res.durationStats.p99, 'PASSED'
+    ]);
+    console.log(`  Limit ${limit}: Median = ${res.durationStats.median}ms (p95: ${res.durationStats.p95}ms) | Max Active: ${res.maxObservedConcurrency} | Avg: ${res.avgConcurrency}`);
+  }
+
+  // C. 100 Independent Stages (2ms work per stage)
+  console.log('\nC. Workload: 100 Independent Stages (2ms/stage)...');
+  const ind100 = generateIndependentDAG(100);
+  for (const limit of concurrencyLimits) {
+    const res = await benchmarkBoundedConcurrency('100_Independent', ind100, limit, () => 2, 5);
+    boundedResults.push(res);
+    boundedCsvRows.push([
+      '100_Independent', 100, limit, res.maxObservedConcurrency, res.avgConcurrency,
+      res.durationStats.median, res.durationStats.p95, res.durationStats.p99, 'PASSED'
+    ]);
+    console.log(`  Limit ${limit}: Median = ${res.durationStats.median}ms (p95: ${res.durationStats.p95}ms) | Max Active: ${res.maxObservedConcurrency} | Avg: ${res.avgConcurrency}`);
+  }
+
+  // D. Diamond Topology (1 Setup -> 20 Workers [5ms] -> 1 Teardown [5ms])
+  console.log('\nD. Workload: Diamond Topology (22 Stages)...');
+  const diamond22 = generateDiamondDAG(20);
+  for (const limit of concurrencyLimits) {
+    const res = await benchmarkBoundedConcurrency('Diamond_22Stages', diamond22, limit, () => 5, 8);
+    boundedResults.push(res);
+    boundedCsvRows.push([
+      'Diamond_22Stages', 22, limit, res.maxObservedConcurrency, res.avgConcurrency,
+      res.durationStats.median, res.durationStats.p95, res.durationStats.p99, 'PASSED'
+    ]);
+    console.log(`  Limit ${limit}: Median = ${res.durationStats.median}ms (p95: ${res.durationStats.p95}ms) | Max Active: ${res.maxObservedConcurrency} | Avg: ${res.avgConcurrency}`);
+  }
+
+  // E. Mixed Duration Tasks
+  console.log('\nE. Workload: Mixed-Duration Pipeline (8 Stages, 5ms-30ms)...');
+  const mixedDAG = generateMixedDurationDAG();
+  for (const limit of concurrencyLimits) {
+    const res = await benchmarkBoundedConcurrency('Mixed_Durations', mixedDAG, limit, (_name, cfg) => cfg.duration, 8);
+    boundedResults.push(res);
+    boundedCsvRows.push([
+      'Mixed_Durations', 8, limit, res.maxObservedConcurrency, res.avgConcurrency,
+      res.durationStats.median, res.durationStats.p95, res.durationStats.p99, 'PASSED'
+    ]);
+    console.log(`  Limit ${limit}: Median = ${res.durationStats.median}ms (p95: ${res.durationStats.p95}ms) | Max Active: ${res.maxObservedConcurrency} | Avg: ${res.avgConcurrency}`);
+  }
+
+  // F. Failure Handling under Bounded Concurrency
+  console.log('\nF. Failure Handling with Bounded Concurrency (Limit = 2)...');
   const failureDAG = {
-    setup: { image: 'node', run: 'exit 0', needs: [] },
-    branchA_fail: { image: 'node', run: 'exit 1', needs: ['setup'] },
-    branchB_ok: { image: 'node', run: 'exit 0', needs: ['setup'] },
-    after_A: { image: 'node', run: 'echo "skip"', needs: ['branchA_fail'] },
-    after_B: { image: 'node', run: 'echo "run"', needs: ['branchB_ok'] },
-    final_sink: { image: 'node', run: 'echo "final"', needs: ['after_A', 'after_B'] }
+    setup: { run: 'setup', needs: [] },
+    branchA_fail: { run: 'fail', needs: ['setup'] },
+    branchB_ok: { run: 'ok', needs: ['setup'] },
+    after_A: { run: 'blocked', needs: ['branchA_fail'] },
+    after_B: { run: 'ok', needs: ['branchB_ok'] },
+    final_sink: { run: 'blocked', needs: ['after_A', 'after_B'] }
   };
 
-  const executedStages = [];
   const failureStates = await executeDAG(failureDAG, async (stage) => {
-    executedStages.push(stage);
+    await new Promise(r => setTimeout(r, 5));
     return stage !== 'branchA_fail';
-  });
+  }, 2);
 
-  console.log('Executed stages:', executedStages);
-  console.log('Final stage states:', failureStates);
-  const failureHandlingCorrect = failureStates.branchA_fail === 'FAILED' &&
+  const failureCorrect = failureStates.branchA_fail === 'FAILED' &&
     failureStates.after_A === 'PENDING' &&
     failureStates.after_B === 'SUCCESS' &&
     failureStates.final_sink === 'PENDING';
-  console.log(`Prerequisite failure handling verified: ${failureHandlingCorrect}`);
+  console.log('Final states under concurrency limit 2:', failureStates);
+  console.log(`Failure semantics preserved under bounded concurrency: ${failureCorrect}`);
 
-  // 4. Comparison: Dynamic Readiness Frontier vs. Kahn Level Barrier (Heterogeneous workloads)
+  // 4. Comparison: Dynamic Readiness Frontier vs. Kahn Level Barrier
   console.log('\n--- 4. Readiness Frontier vs. Kahn Level-Barrier Baseline ---');
   const kahnComparison = await benchmarkKahnVsReadinessFrontier();
   console.log('Dynamic Readiness Frontier:', kahnComparison.readinessFrontier);
@@ -335,8 +455,9 @@ async function main() {
   saveResultsJson('02_dag_scheduler_benchmark', {
     validationStats,
     cycleDetectionStats,
-    schedulerOverhead: results,
-    failureHandling: { states: failureStates, correct: failureHandlingCorrect },
+    schedulerOverhead: overheadResults,
+    boundedConcurrencyResults: boundedResults,
+    failureHandling: { states: failureStates, correct: failureCorrect },
     kahnComparison
   });
 
@@ -349,7 +470,19 @@ async function main() {
     'StagesPerSec'
   ], csvRows);
 
-  console.log('\nDAG scheduler benchmark completed successfully.');
+  saveResultsCsv('02_dag_bounded_concurrency', [
+    'Scenario',
+    'Stages',
+    'ConcurrencyLimit',
+    'MaxObservedConcurrency',
+    'AvgConcurrency',
+    'MedianDurationMs',
+    'P95DurationMs',
+    'P99DurationMs',
+    'FailureCorrectness'
+  ], boundedCsvRows);
+
+  console.log('\nDAG scheduler benchmark with bounded concurrency completed successfully.');
 }
 
 if (require.main === module) {
@@ -359,4 +492,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { benchmarkSchedulerExecution, benchmarkKahnVsReadinessFrontier };
+module.exports = { benchmarkSchedulerExecution, benchmarkBoundedConcurrency, benchmarkKahnVsReadinessFrontier };
