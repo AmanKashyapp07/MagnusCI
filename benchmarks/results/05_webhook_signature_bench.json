@@ -1,7 +1,8 @@
 {
   "metadata": {
-    "gitCommit": "746a00b7a202a06a493cd79cd007d027ba11837d",
-    "timestamp": "2026-11-14T08:20:55.685Z",
+    "gitCommit": "1634a43f2d9560daec51bcf018521b5a196de656",
+    "gitWorkingTreeClean": true,
+    "timestamp": "2026-11-14T08:36:58.959Z",
     "os": "Darwin 27.2.0 (darwin)",
     "arch": "arm64",
     "cpu": "Apple M4",
@@ -16,86 +17,96 @@
     {
       "size": "1 KB",
       "bytes": 1024,
-      "opsSec": 341647,
+      "opsSec": 516529,
       "statsUs": {
         "count": 5000,
-        "min": 1.416,
-        "max": 1653.542,
-        "mean": 2.927,
+        "min": 1.084,
+        "max": 389.542,
+        "mean": 1.936,
         "median": 1.667,
-        "p90": 1.75,
-        "p95": 1.917,
-        "p99": 5.583,
-        "stdDev": 33.501,
-        "reliablePercentiles": true
+        "p90": 1.833,
+        "p95": 2.417,
+        "p99": 5.041,
+        "stdDev": 6.769,
+        "reliableMedian": true,
+        "reliableP95": true,
+        "reliableP99": true
       }
     },
     {
       "size": "10 KB",
       "bytes": 10240,
-      "opsSec": 254388,
+      "opsSec": 225530,
       "statsUs": {
         "count": 5000,
-        "min": 3.625,
-        "max": 237.417,
-        "mean": 3.931,
-        "median": 3.75,
-        "p90": 4.291,
-        "p95": 4.334,
-        "p99": 5.25,
-        "stdDev": 3.347,
-        "reliablePercentiles": true
+        "min": 4.125,
+        "max": 277.375,
+        "mean": 4.434,
+        "median": 4.25,
+        "p90": 4.333,
+        "p95": 4.419,
+        "p99": 6.916,
+        "stdDev": 4.126,
+        "reliableMedian": true,
+        "reliableP95": true,
+        "reliableP99": true
       }
     },
     {
       "size": "50 KB",
       "bytes": 51200,
-      "opsSec": 62594,
+      "opsSec": 54633,
       "statsUs": {
         "count": 5000,
-        "min": 15.541,
-        "max": 62.375,
-        "mean": 15.976,
-        "median": 15.833,
-        "p90": 15.917,
-        "p95": 16,
-        "p99": 21.541,
-        "stdDev": 1.109,
-        "reliablePercentiles": true
+        "min": 17.25,
+        "max": 267.292,
+        "mean": 18.304,
+        "median": 17.75,
+        "p90": 19.084,
+        "p95": 21.125,
+        "p99": 26.792,
+        "stdDev": 4.29,
+        "reliableMedian": true,
+        "reliableP95": true,
+        "reliableP99": true
       }
     },
     {
       "size": "250 KB",
       "bytes": 256000,
-      "opsSec": 12840,
+      "opsSec": 11900,
       "statsUs": {
         "count": 5000,
-        "min": 75.25,
-        "max": 197.667,
-        "mean": 77.881,
-        "median": 76.125,
-        "p90": 81.833,
-        "p95": 86.502,
-        "p99": 100.255,
-        "stdDev": 6.635,
-        "reliablePercentiles": true
+        "min": 76,
+        "max": 154,
+        "mean": 84.036,
+        "median": 83.208,
+        "p90": 85.75,
+        "p95": 87.333,
+        "p99": 93.835,
+        "stdDev": 2.609,
+        "reliableMedian": true,
+        "reliableP95": true,
+        "reliableP99": true
       }
     }
   ],
   "middlewareOverhead": {
     "statsUs": {
       "count": 2000,
-      "min": 2.542,
-      "max": 416.291,
-      "mean": 3.071,
-      "median": 2.667,
-      "p90": 3.458,
-      "p95": 3.709,
-      "p99": 4.542,
-      "stdDev": 9.36,
-      "reliablePercentiles": true
+      "min": 2.833,
+      "max": 164.125,
+      "mean": 3.406,
+      "median": 3,
+      "p90": 3.959,
+      "p95": 4.416,
+      "p99": 6.627,
+      "stdDev": 4.351,
+      "reliableMedian": true,
+      "reliableP95": true,
+      "reliableP99": true
     },
-    "throughputOpsSec": 325627
+    "throughputOpsSec": 293600
   },
   "securityInvariants": {
     "missingSecretFailClosed500": true,
@@ -107,38 +118,44 @@
     "matchUs": {
       "count": 50000,
       "min": 0,
-      "max": 5.792,
-      "mean": 0.062,
+      "max": 681.959,
+      "mean": 0.077,
       "median": 0.042,
       "p90": 0.084,
       "p95": 0.084,
       "p99": 0.084,
-      "stdDev": 0.054,
-      "reliablePercentiles": true
+      "stdDev": 3.05,
+      "reliableMedian": true,
+      "reliableP95": true,
+      "reliableP99": true
     },
     "diffEarlyUs": {
       "count": 50000,
       "min": 0,
-      "max": 7.791,
-      "mean": 0.062,
+      "max": 7.5,
+      "mean": 0.063,
       "median": 0.042,
       "p90": 0.084,
       "p95": 0.084,
       "p99": 0.084,
-      "stdDev": 0.058,
-      "reliablePercentiles": true
+      "stdDev": 0.055,
+      "reliableMedian": true,
+      "reliableP95": true,
+      "reliableP99": true
     },
     "diffLateUs": {
       "count": 50000,
       "min": 0,
-      "max": 7.042,
-      "mean": 0.061,
+      "max": 311,
+      "mean": 0.07,
       "median": 0.042,
       "p90": 0.084,
       "p95": 0.084,
       "p99": 0.084,
-      "stdDev": 0.054,
-      "reliablePercentiles": true
+      "stdDev": 1.395,
+      "reliableMedian": true,
+      "reliableP95": true,
+      "reliableP99": true
     }
   }
 }
