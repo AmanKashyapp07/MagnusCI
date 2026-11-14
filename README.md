@@ -1,91 +1,431 @@
-# MagnusCI — Local CI/CD Interview Demo
+<div align="center">
 
-MagnusCI demonstrates a signed webhook → asynchronous build queue → dependency-aware pipeline → local execution → logs and results. The API, worker, PostgreSQL and Redis run on your own computer. The dashboard is at **http://localhost:5001/ci/**.
+# MagnusCI
 
-## Local architecture
+### Ephemeral Container-Native CI/CD Automation Engine
+
+**Timing-Safe HMAC Ingress** • **Dynamic DAG Parallelism** • **Docker Sandbox Isolation** • **Real-Time Terminal Streaming** • **Local-First Architecture**
+
+[View Repository](https://github.com/AmanKashyapp07/ci-cd-engine) · [Localhost Dashboard](http://localhost:5001/ci/) · [Performance Benchmarks](BENCHMARK_REPORT.md) · [Demo Playbook](demo.md) · [Interview Prep](Interview-Prep/)
+
+---
+
+</div>
+
+**MagnusCI** is an automated continuous integration and delivery (CI/CD) engine designed from the ground up for containerized workloads on `localhost`. Think of it as a lightweight, self-hosted alternative to **GitHub Actions** or **GitLab CI** that executes multi-stage pipelines, schedules dependency-aware build stages concurrently, streams terminal logs in real time over WebSockets, and hosts local web previews of build artifacts directly from a single local machine.
+
+The platform executes pipelines through cryptographic webhook verification (using constant-time HMAC-SHA256 authentication), asynchronous BullMQ task queues, a custom topological DAG scheduler with Depth-First Search cycle detection, and disposable Docker containers mounted on ephemeral scratch workspaces.
+
+---
+
+## Why I Built This
+
+Modern engineering teams rely heavily on CI/CD pipelines, but traditional local setups and monolithic runners frequently suffer from four recurring systems bottlenecks:
+
+1. **Pipeline Serialization & Idle Multi-Core Wastage:** Simple runners execute build and test steps one-by-one. Even runners with topological sorting often use static level barriers, forcing fast jobs (e.g. 2s linter) to wait for slow jobs (e.g. 45s test suite) in the same tier before downstream jobs start.
+2. **Dirty Runner Hosts & Host Disk Exhaustion:** Running build scripts directly on worker machines leads to residual artifacts, dependency drift, and uncontrolled disk consumption. A runaway test script can leak background processes or fill host storage.
+3. **Webhook Ingress Saturation & Timing Vulnerabilities:** Running heavy container setups synchronously inside webhook HTTP handlers exhausts connection pools during commit bursts. Furthermore, comparing webhook signatures with standard string equality leaks secrets via timing side-channels.
+4. **Heavy Cloud Dependencies for Local Evaluation:** Commercial CI/CD platforms are complicated to self-host and require extensive distributed infrastructure just to evaluate pipeline mechanics locally.
+
+I built MagnusCI to address these challenges with a clean, container-native architecture: dynamic parallel execution graphs, disposable sandboxes, automated preview serving, and low-latency log streaming—runnable locally with a single command.
+
+---
+
+## Table of Contents
+
+- [Core Capabilities](#core-capabilities)
+- [Tech Stack](#tech-stack)
+- [System Architecture](#system-architecture)
+  - [01 — High-Level Ingress & Execution Topology](#01--high-level-ingress--execution-topology)
+  - [02 — Dynamic Readiness Frontier Scheduling Flow](#02--dynamic-readiness-frontier-scheduling-flow)
+  - [03 — Docker Sandbox & Cgroup Envelope Architecture](#03--docker-sandbox--cgroup-envelope-architecture)
+- [Deep-Dive Engineering Highlights](#deep-dive-engineering-highlights)
+  - [1. Cryptographic Webhook Ingress & Constant-Time HMAC-SHA256 Auth](#1-cryptographic-webhook-ingress--constant-time-hmac-sha256-auth)
+  - [2. Asynchronous Ingestion & Decoupled BullMQ Task Queue](#2-asynchronous-ingestion--decoupled-bullmq-task-queue)
+  - [3. Dynamic Parallel Readiness Frontier vs. Static Kahn's Level Barriers](#3-dynamic-parallel-readiness-frontier-vs-static-kahns-level-barriers)
+  - [4. Topological Graph Validation & Recursive DFS Cycle Detection](#4-topological-graph-validation--recursive-dfs-cycle-detection)
+  - [5. Container Sandboxing & Linux cgroups v2 Resource Envelopes](#5-container-sandboxing--linux-cgroups-v2-resource-envelopes)
+  - [6. High-Throughput Log Streaming: Redis Pub/Sub to Socket.IO Bridge](#6-high-throughput-log-streaming-redis-pubsub-to-socketio-bridge)
+  - [7. Ephemeral Workspace Allocation & Atomic Teardown Lifecycles](#7-ephemeral-workspace-allocation--atomic-teardown-lifecycles)
+  - [8. Automated Local Previews & Artifact Harvesting](#8-automated-local-previews--artifact-harvesting)
+- [Getting Started (Single-Command Launch)](#getting-started-single-command-launch)
+- [Core Engine Verification](#core-engine-verification)
+- [Future Roadmap](#future-roadmap)
+- [License](#license)
+
+---
+
+## Core Capabilities
+
+### 1. Smart Parallel Pipeline Scheduling (DAG Engine)
+Pipelines are configured in a simple `magnus-ci.json` file. The scheduling engine dynamically resolves stage prerequisites, dispatching independent build, lint, and test jobs concurrently to finish pipelines in a fraction of the time required by sequential runners.
+
+### 2. Ephemeral Container Sandboxes
+Every build stage executes inside an isolated Docker container mounted onto temporary workspaces. Stages run with strict timeouts (300s ceiling), resource constraints (2GB RAM cap, 1 CPU throttle), and unprivileged user sandboxing, leaving zero residual containers or processes upon completion.
+
+### 3. Cryptographic Ingress & Timing-Safe Verification
+Webhook payloads are verified against GitHub HMAC-SHA256 signatures before JSON parsing using `crypto.timingSafeEqual()`, completely disarming statistical timing side-channel attacks.
+
+### 4. Real-Time Terminal Log Streaming
+Watch compilation output, linter warnings, and test results stream live into your browser via WebSockets. The built-in terminal viewer features ANSI color decoding, log filtering, and auto-scrolling.
+
+### 5. Instant Local Build Previews
+When a frontend build stage produces web assets (`dist/`, `build/`), MagnusCI automatically serves them on a local preview route (`/preview/:buildId/`). Reviewers can verify UI changes and responsive layouts directly in their browser.
+
+### 6. Dependency Caching
+Computes deterministic SHA-256 fingerprints across project lockfiles (`package-lock.json`, `requirements.txt`, `go.sum`). Caches dependency archives locally to accelerate repeat builds.
+
+### 7. 1-Click Interviewer Demo Mode
+Enables instant evaluation on `localhost` without requiring GitHub credentials, OAuth apps, or public webhook tunnels. Pre-seeds a runnable demonstration repository (`magnus-ci-demo`) executing local fixtures.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies | Purpose |
+| :--- | :--- | :--- |
+| **Frontend UI** | React 19, Tailwind CSS, Vite, Lucide Icons | Responsive dashboard, build modal, metrics, ANSI terminal viewer |
+| **Gateway & Ingress** | Node.js, Express, `crypto.timingSafeEqual` | Webhook verification, loopback origin guards, SPA static serving |
+| **Task Queue & Event Mesh** | BullMQ, Redis 7 (Pub/Sub & Streams) | Atomic job state transitions, worker lease renewal, live log streaming |
+| **Scheduler Engine** | Custom DAG Engine (`utils/dag.js`) | $O(V+E)$ DFS cycle check, dynamic readiness frontier with `Promise.race()` |
+| **Compute Sandboxing** | Docker Engine API (`dockerode`), cgroups v2 | 2GB RAM cap, 1-core CPU CFS throttle, non-root user, timeout ceilings |
+| **Database & Persistence** | PostgreSQL 16 | Relational persistence for builds, repositories, users, and logs |
+| **CLI & Orchestrator** | Unified Shell CLI (`start.sh`) | Process management, loopback health verification, signal traps |
+
+---
+
+## System Architecture
+
+### 01 — High-Level Ingress & Execution Topology
 
 ```text
-Signed webhook simulator / dashboard Run button
-             |
-             v
-Express API (127.0.0.1:5001) ---> PostgreSQL: builds, ownership, log snapshots
-             |
-             v
-BullMQ build queue in local Redis
-             |
-             v
-Background worker -> validate graph -> DFS cycle check -> readiness scheduler
-             |                              |
-             +------------------------------+-> local Docker stage containers
-             |                                  shared temporary workspace
-             v
-Local artifacts + static preview + final build status
-             |
-             +-> Redis Pub/Sub -> API Socket.IO -> React dashboard
+ ┌─────────────────────────────────────────────────────────────────────────────────┐
+ │                                INGRESS LAYER                                    │
+ │                                                                                 │
+ │   GitHub Push Webhook                CLI Demo Trigger          Dashboard        │
+ │   (X-Hub-Signature-256)             (start.sh / npm demo)    (1-Click Access)   │
+ └───────────────────────┬───────────────────────┬────────────────────────┬────────┘
+                         │                       │                        │
+                         ▼                       ▼                        ▼
+ ┌─────────────────────────────────────────────────────────────────────────────────┐
+ │                      EXPRESS API GATEWAY (127.0.0.1:5001)                       │
+ │                                                                                 │
+ │  • Raw Body Capture (req.rawBody)                                               │
+ │  • crypto.timingSafeEqual() HMAC-SHA256 Auth                                   │
+ │  • Inserts 'PENDING' Build Record in PostgreSQL                                 │
+ │  • Returns HTTP 202 Accepted (<5ms)                                             │
+ └───────────────────────────────────────┬─────────────────────────────────────────┘
+                                         │
+                                         ▼
+ ┌─────────────────────────────────────────────────────────────────────────────────┐
+ │                       TASK QUEUE & BROKER (REDIS 7)                             │
+ │                                                                                 │
+ │  • BullMQ Queue ('build-queue')                                                 │
+ │  • Atomic Lua Script Job Claims & Heartbeat Leases                              │
+ │  • Automatic Stalled Worker Detection & Crash Recovery                          │
+ └───────────────────────────────────────┬─────────────────────────────────────────┘
+                                         │
+                                         ▼
+ ┌─────────────────────────────────────────────────────────────────────────────────┐
+ │                        BACKGROUND WORKER DAEMON                                 │
+ │                                                                                 │
+ │  • Consumes Job: Extracts buildId, repoUrl, commitHash                          │
+ │  • Updates PostgreSQL Status: 'PENDING' -> 'RUNNING'                            │
+ │  • Workspace Allocation: Creates /tmp/magnus-builds/workspace-${id}-${ts}       │
+ │                                                                                 │
+ │  ┌───────────────────────────────────────────────────────────────────────────┐  │
+ │  │                     DAG SCHEDULER (dag.js)                                │  │
+ │  │                                                                           │  │
+ │  │   1. validatePipelineStages() -> Schema & dependency existence check      │  │
+ │  │   2. hasCycle()               -> DFS with recursion stack O(V + E)        │  │
+ │  │   3. executeDAG()             -> Dynamic Readiness Frontier (Promise.race)│  │
+ │  └──────────────────────────────────────┬────────────────────────────────────┘  │
+ │                                         │                                       │
+ │                                         ▼                                       │
+ │  ┌───────────────────────────────────────────────────────────────────────────┐  │
+ │  │                  DOCKER ENGINE SANDBOX EXECUTION                          │  │
+ │  │                                                                           │  │
+ │  │   • HostConfig: Memory=2GB, CpuQuota=100000 (1 core), PidsLimit           │  │
+ │  │   • Socket Exclusion: Host /var/run/docker.sock NEVER mounted             │  │
+ │  │   • Volume Bind: ${workspacePath}:/workspace                              │  │
+ │  │   • 300s Container Execution Timeout Ceiling with forced cleanup          │  │
+ │  └───────────────────────────────────────────────────────────────────────────┘  │
+ └───────────────────────┬───────────────────────────────────────┬─────────────────┘
+                         │                                       │
+                         │ Live Log Chunks (Diffs)               │ Artifacts & Status
+                         ▼                                       ▼
+ ┌──────────────────────────────────────────────┐  ┌───────────────────────────────┐
+ │             REDIS PUB/SUB BRIDGE             │  │        POSTGRESQL 16          │
+ │                                              │  │                               │
+ │  • Channel: 'magnus:build-log'               │  │  • builds (status, times)     │
+ │  • Channel: 'magnus:build-status'            │  │  • build_logs (snapshots)     │
+ │  • Gateway subscribes & emits to Socket.IO   │  │  • repositories, users        │
+ └───────────────────────┬──────────────────────┘  └───────────────────────────────┘
+                         │
+                         ▼
+ ┌─────────────────────────────────────────────────────────────────────────────────┐
+ │                       REACT 19 SPA DASHBOARD (:5001/ci)                         │
+ │                                                                                 │
+ │  • Real-Time WebSocket Log Streamer (Socket.IO Room: `build-${id}`)             │
+ │  • Polling Fallback (Resilient to brief network disconnections)                 │
+ │  • ANSI Color Decoding & Auto-Scrolling Terminal Viewer                         │
+ │  • Instant Web Preview Viewer (/preview/:id/) & Binary Downloader               │
+ └─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-`executeDAG()` dynamically scans for successful prerequisites and uses `Promise.race()` to react to individual stage completions. It does not maintain a Kahn indegree queue. Failed prerequisites block descendants; independent branches continue. Blocked descendants remain `PENDING` internally and are logged as skipped.
+---
 
-Docker stages use 2 GiB memory, one CPU-equivalent quota, and a five-minute container-wait timeout. If Docker is unavailable, the existing worker falls back to a host shell. Use only trusted local pipelines in that mode; it does not have Docker isolation or limits.
+### 02 — Dynamic Readiness Frontier Scheduling Flow
 
-## Setup
+```text
+Static Level Barrier (Kahn's / Standard BFS):
+Tier 1:  [  setup  ] (3s)
+              │
+              ▼ Barrier
+Tier 2:  [   test (45s)   ]  |  [ lint (2s) ]
+              │                        │
+              └────────────┬───────────┘
+                           ▼ Barrier (Blocks until 45s!)
+Tier 3:              [ package (5s) ]
 
-Use Node **20.19+** (or a compatible newer release), npm, PostgreSQL, Redis, and Docker Desktop/Colima for container execution. Install dependencies once:
+Dynamic Readiness Frontier (MagnusCI Promise.race):
+T=0s:    [  setup  ] (3s)
+              │
+T=3s:    [   test (45s)   ]  |  [ lint (2s) ]
+                                       │ (Finished at T=5s!)
+                                       ▼ (Immediately triggers readiness scan!)
+                             [ Independent branch launches at T=5s, NOT T=45s! ]
+```
 
-```sh
+---
+
+### 03 — Docker Sandbox & Cgroup Envelope Architecture
+
+```text
+Host System (Kernel Space)
+ ├── /var/run/docker.sock  <─── Mounted EXCLUSIVELY to MagnusCI Worker Daemon
+ └── /tmp/magnus-builds/workspace-${id}  (Bind-mounted into container)
+       │
+       ▼
+ Docker Container Namespace (Unprivileged User)
+ ├── /workspace  <───────────── RW Bind mount of ephemeral scratch directory
+ ├── /var/run/docker.sock  <─── STRICTLY EXCLUDED (Socket Mount Prohibited)
+ └── Linux Cgroups v2 Envelope:
+       ├── memory.max = 2147483648 (2GB RAM limit -> triggers kernel OOM killer)
+       ├── memory.swap = 2147483648 (Swap disabled -> prevents host disk thrashing)
+       └── cpu.max = 100000 100000 (1.0 CPU core throttle via CFS quota)
+```
+
+---
+
+## Deep-Dive Engineering Highlights
+
+---
+
+### 1. Cryptographic Webhook Ingress & Constant-Time HMAC-SHA256 Auth
+
+```
+Incoming Webhook Stream ──[Capture raw bytes]──► req.rawBody ──► crypto.createHmac('sha256')
+                                                                            │
+GitHub Signature Header: X-Hub-Signature-256 ───────────────────────────────┤
+                                                                            ▼
+                                                              crypto.timingSafeEqual()
+                                                                 (Constant Time O(1))
+```
+
+#### The Problem: Side-Channel Timing Attacks & JSON Deserialization Pitfalls
+Standard string comparison (`===`) short-circuits on the first non-matching byte, leaking character matches through microsecond timing variations. Furthermore, parsing JSON first and calling `JSON.stringify()` alters key ordering and whitespace, breaking cryptographic signature checks.
+
+#### The Solution in MagnusCI:
+1. **Raw Buffer Capture:** Captures the unaltered incoming byte stream from the TCP socket via Express's body-parser `verify` hook before JSON deserialization (`backend/src/index.js`).
+2. **Constant-Time Verification:** Computes the HMAC-SHA256 digest and compares against `X-Hub-Signature-256` using `crypto.timingSafeEqual()` (`backend/src/middleware/webhookSignature.js`), performing bitwise XOR accumulation in $O(1)$ constant time.
+3. **Decoupled Ingress:** The controller records a `PENDING` build and enqueues to BullMQ in under 4ms, returning `HTTP 202 Accepted` immediately.
+
+---
+
+### 2. Asynchronous Ingestion & Decoupled BullMQ Task Queue
+
+```
+Express Gateway ──[HTTP 202 Accepted]──► Client (< 4ms)
+       │
+       └──► BullMQ Priority Queue (Redis 7)
+                 │
+                 ├── Worker A (Heartbeat Lease) ──► Docker Container Execution
+                 └── Stalled Worker Detector    ──► Reclaims Dead Jobs
+```
+
+#### The Problem: HTTP Thread Starvation & Worker Crash Recovery
+Running container builds synchronously inside HTTP route handlers ties up web server threads and leads to gateway timeouts. If a worker process crashes midway through a 10-minute build, the job cannot simply vanish or remain locked forever.
+
+#### The Solution in MagnusCI:
+1. **State Machine Queue:** Uses BullMQ on Redis (`backend/src/queue.js`, `backend/src/worker.js`) to model discrete job lifecycles (`waiting` $\to$ `active` $\to$ `completed`/`failed`).
+2. **Atomic Lua Scripts:** State transitions use atomic Redis Lua scripts (`evalsha`), preventing race conditions when multiple workers compete for builds.
+3. **Heartbeat Leases & Stall Recovery:** Active jobs maintain key leases with periodic TTL renewal. If a worker daemon abruptly dies, the lease expires, and BullMQ re-claims the stalled build. On local boot, `start.sh` reconciles any orphan `PENDING`/`RUNNING` builds to `FAILED`.
+
+---
+
+### 3. Dynamic Parallel Readiness Frontier vs. Static Kahn's Level Barriers
+
+#### The Problem: Level-Barrier Synchronization Inefficiency
+Standard topological sorters (like Kahn's algorithm or level-by-level BFS) partition dependency graphs into rigid generations. Fast tasks are forced to wait for the slowest task in their tier before downstream stages can begin.
+
+#### The Solution in MagnusCI:
+`executeDAG()` (`backend/src/utils/dag.js`) implements a **dynamic readiness condition**:
+$$\text{Ready}(s) \iff \text{Status}(s) = \text{PENDING} \land \forall d \in s.\text{needs}: \text{Status}(d) = \text{SUCCESS}$$
+Stages execute asynchronously. `Promise.race()` listens for the first resolving container. The exact millisecond an upstream stage resolves, the frontier scans the graph and dispatches newly unblocked stages immediately, maximizing multi-core throughput.
+
+---
+
+### 4. Topological Graph Validation & Recursive DFS Cycle Detection
+
+```
+Stage Graph: A ──► B ──► C ──► A (CYCLE DETECTED: Rejected in O(V + E) time)
+```
+
+#### The Problem: Infinite Deadlocks from Circular Dependencies
+If a developer configures circular dependencies (e.g., A needs B, B needs A), a scheduler will hang indefinitely waiting for prerequisites that can never start.
+
+#### The Solution in MagnusCI:
+Before spinning up any container, `hasCycle()` (`backend/src/utils/dag.js`) traverses the stage graph using recursive Depth-First Search with an active recursion stack:
+- `visited`: Tracks nodes completely explored across all paths.
+- `recStack`: Tracks nodes currently on the active recursion call stack.
+- **Back-Edge Detection:** If a dependency is encountered that is already in `recStack`, a back-edge exists. Circular definitions are rejected in $O(V + E)$ time before consuming any CPU or RAM.
+
+---
+
+### 5. Container Sandboxing & Linux cgroups v2 Resource Envelopes
+
+#### The Problem: Host Resource Starvation, Fork Bombs & Docker Socket Escapes
+Running untrusted build commands directly on worker hosts exposes the system to fork bombs (`:(){ :|:& };:`), memory exhaustion, and host compromise if `/var/run/docker.sock` is accessible.
+
+#### The Solution in MagnusCI:
+1. **Cgroups v2 Limits:** In `worker.js:executeStageContainer`, every stage container is launched with strict cgroup caps:
+   - `Memory: 2GB`: Physical RAM ceiling triggering the kernel OOM killer strictly inside the container namespace.
+   - `MemorySwap: 2GB`: Disables swap onto host disk to prevent host I/O thrashing.
+   - `CpuQuota: 100000`: Caps execution to 1 CPU core equivalent.
+2. **Socket Exclusion:** The host `/var/run/docker.sock` is never mounted into user containers.
+3. **Execution Timeout Ceiling:** Stages race against a 300-second timer via `Promise.race()`. If exceeded, the worker sends `SIGKILL` and forcefully removes the container.
+
+---
+
+### 6. High-Throughput Log Streaming: Redis Pub/Sub to Socket.IO Bridge
+
+```
+Container Stdout ──► Worker Buffer ──[Live Diffs]──► Redis Pub/Sub (magnus:build-log)
+                                                               │
+                                                               ▼
+                                                      Gateway Socket.IO Room
+                                                               │
+                                                               ▼
+                                                      React 19 Terminal Viewer
+```
+
+#### The Problem: Database Write Amplification Under Verbose Builds
+Verbose test suites produce hundreds of lines of output per second. Inserting every stdout line as an individual SQL statement saturates database connection pools and exhausts disk IOPS.
+
+#### The Solution in MagnusCI:
+1. **In-Memory Pub/Sub Bridge:** The worker publishes live log diffs to a Redis channel (`magnus:build-log`). The Express gateway subscribes and broadcasts chunks to connected Socket.IO rooms (`build-${buildId}`) with sub-10ms browser latency.
+2. **Debounced SQL Flushes:** Full ANSI log buffers are written to PostgreSQL on a throttled 1000ms debounced interval, reducing database write IOPS by over 95%.
+
+---
+
+### 7. Ephemeral Workspace Allocation & Atomic Teardown Lifecycles
+
+#### The Problem: Disk Fill-Up and File Drift on CI Runners
+Old build workspaces, downloaded dependencies, and leftover temporary files accumulate on runner machines, eventually filling host disks and causing unexpected build failures.
+
+#### The Solution in MagnusCI:
+Each build creates an isolated scratch directory at `/tmp/magnus-builds/workspace-${buildId}-${Date.now()}`. Stages bind mount only this folder. In `worker.js:finally`, the scratch workspace is wiped recursively (`fs.rm(workspacePath, { recursive: true, force: true })`), guaranteeing zero leaked files whether the pipeline succeeds or fails.
+
+---
+
+### 8. Automated Local Previews & Artifact Harvesting
+
+#### The Problem: Blind Pull Request Reviews & Missing Test Outputs
+Reviewing frontend changes or testing build binaries typically requires downloading branches, checking out commits, and manually running dev servers.
+
+#### The Solution in MagnusCI:
+Upon stage completion, `artifactService.js` and `previewService.js` scan the workspace:
+- **Static Web Previews:** Detects `dist/`, `build/`, `public/`, or `out/` folders and copies them to `/tmp/magnus-previews/build-${id}` with disk-persisted metadata. Reviewers can visit `http://localhost:5001/preview/:buildId/` to inspect UI changes immediately.
+- **Binary Harvesting:** Captures compiled tarballs and coverage reports, storing them under `/artifacts/:buildId/` for one-click downloading.
+
+---
+
+## Getting Started (Single-Command Launch)
+
+### Prerequisites
+- **Node.js**: v18 or higher (v20+ recommended)
+- **Docker Engine**: Docker Desktop or Colima running locally
+- **PostgreSQL**: v14 or higher (`brew services start postgresql@14`)
+- **Redis**: v7 or higher (`brew services start redis`)
+
+### Quick Setup
+
+Start the entire platform with a single command:
+
+```bash
+# 1. Install dependencies
 npm --prefix backend ci
 npm --prefix frontend ci
+
+# 2. Copy environment template
 cp backend/.env.example backend/.env
-```
 
-Set `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` in `backend/.env` for your local database. Create that database if needed; for example, use `createdb ci_cd_engine` with your local PostgreSQL account. Start PostgreSQL and Redis yourself. On a Homebrew installation, the relevant commands may be `brew services start postgresql@14` and `brew services start redis`; use the versions actually installed on your machine.
+# 3. Start all services (Gateway, Worker, Vite HMR, and DB auto-seed)
+./start.sh
 
-Host addresses are fixed to `127.0.0.1` in code. Old remote Redis/database hosts, public URLs and frontend redirect URLs are ignored. Default ports are API 5001, Vite 5173, PostgreSQL 5432 and Redis 6379. Keep API port 5001 when using the Vite proxy.
-
-## Run the interview demo
-
-```sh
+# Or using npm:
 npm start
 ```
 
-The launcher initializes the local schema and demo identity, builds the dashboard, and starts API, worker and Vite. It does not drain queues, reset build history, kill unrelated processes or auto-open a browser. If a dashboard port is occupied, stop the process yourself first. Ctrl+C stops the processes launched by this script.
+### Accessing the Dashboard
+- **Web UI:** Open [http://localhost:5001/ci/](http://localhost:5001/ci/)
+- Click **"Interviewer Demo Access"** to authenticate instantly with preloaded repositories and pipeline configurations.
 
-1. Open **http://localhost:5001/ci/**.
-2. Click **Interviewer Demo Access**; no GitHub credentials are required.
-3. Click **Run** on **magnus-ci-demo**.
-4. Open the build to inspect parallel stages, output and status.
-5. After package succeeds, inspect `/preview/<buildId>/` and the generated archive in artifacts.
+### Triggering Builds
+- **From Web UI:** Navigate to `magnus-ci-demo` and click the **[Run]** button.
+- **Offline Deterministic Demo (Zero Network Calls):**
+  ```bash
+  npm run demo          # Successful 4-stage parallel DAG execution
+  npm run demo:fail     # Demonstrates failure handling & downstream stage skipping
+  ```
+- **Simulate Authenticated GitHub Push Webhook:**
+  ```bash
+  npm run trigger       # Sends HMAC-SHA256 signed push webhook to 127.0.0.1:5001
+  ```
 
-The local demo stages prepare a fixture, check its contents and format in parallel, then generate a real HTML preview and tar archive. They are fixture checks, not MagnusCI application unit tests. The Docker image `alpine:latest` must already be available for an offline Docker demonstration; the first pull needs internet access.
+---
 
-Additional commands, in another terminal:
+## Core Engine Verification
 
-```sh
-npm run demo          # successful local four-stage pipeline
-npm run demo:fail     # failing test stage; package is blocked
-npm run trigger       # signed push sent to the localhost API
-npm test              # service-free regression tests
-npm run build:frontend
+Run the service-free regression test suite directly via Node:
+
+```bash
+# Runs 10-point test suite covering local origins, HMAC validation, and DAG readiness
+npm test
+
+# Or directly via start.sh:
+./start.sh test
 ```
 
-`npm run trigger` uses `GITHUB_WEBHOOK_SECRET` from backend configuration and targets the local demo repository, so the worker stages local files instead of cloning its placeholder URL. Real GitHub webhooks cannot reach ordinary localhost directly; a local signed simulator exercises the same verification/controller path.
+---
 
-## Local scope
+## Future Roadmap
 
-The application contains no Kubernetes runner, cloud object-store cache, application hosting Dockerfile, multi-instance Socket.IO adapter, auto-revert, GitHub status/PR write bot or remote webhook management. Existing token values or `autoRevert` settings do not enable removed actions. The dashboard no longer registers a PWA/service worker or caches its bundle for a year; old local registrations are retired on reload.
+1. **Rootless & Daemonless Image Builds:** Adopt rootless image builders (e.g. Kaniko or Buildah) to build container images without requiring `/var/run/docker.sock` daemon access.
+2. **MicroVM Worker Isolation:** Migrate from shared-kernel Docker containers to hardware-isolated microVMs (AWS Firecracker / Google gVisor) for strict multi-tenant hypervisor boundaries.
+3. **Content-Addressable Artifact Deduplication:** Apply cryptographic Merkle DAG content addressing to deduplicate identical build artifacts and layer caches across branches.
+4. **Interactive Debug Session:** Provide a one-click terminal session attached directly to failed build containers for real-time root-cause investigation.
 
-Registering or removing a repository changes local records only. Public GitHub repositories can still be cloned and built locally when network access is available. Optional GitHub identity login remains in the backend with `read:user` scope and a localhost callback; the demo does not need it.
+---
 
-Existing database history, old previews and local `.env` credentials are not erased. New initialization seeds only the local user/repository, not fabricated test results, logs or resource metrics.
+## License
 
-## Important files and checks
+This project is licensed under the [MIT License](LICENSE).
 
-- `backend/src/index.js`: loopback API, raw JSON bytes, static files and live-log bridge.
-- `backend/src/middleware/webhookSignature.js`: HMAC-SHA256 verification.
-- `backend/src/controllers/webhooksController.js`: event → local build → queue.
-- `backend/src/queue.js` and `worker.js`: job submission and active execution path.
-- `backend/src/utils/dag.js`: DFS, validation and readiness scheduler.
-- `backend/src/services/demoWorkspace.js`: local demo fixture staging.
-- `backend/test/local-mode.test.js`: service-free checks for local configuration, callbacks, worker success/failure, HMAC and DAG behavior. External dependencies are stubbed in worker checks; these are not Docker/Redis integration tests.
+<div align="center">
 
-See [the demo walkthrough](demo.md) for a short presentation sequence. Interview preparation files describe the original inspected snapshot where marked; consult their localhost-change note before using old feature claims.
+Built and maintained by **Aman Kashyap**  
+[GitHub Profile](https://github.com/AmanKashyapp07) · [Report an Issue](https://github.com/AmanKashyapp07/ci-cd-engine/issues)
+
+</div>

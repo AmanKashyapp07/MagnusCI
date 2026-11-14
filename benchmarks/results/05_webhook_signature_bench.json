@@ -1,0 +1,123 @@
+{
+  "hmacScaling": [
+    {
+      "size": "1 KB",
+      "bytes": 1024,
+      "opsSec": 384172,
+      "statsUs": {
+        "count": 5000,
+        "min": 1.416,
+        "max": 1452,
+        "mean": 2.603,
+        "median": 1.667,
+        "p90": 1.75,
+        "p95": 1.834,
+        "p99": 5.126,
+        "stdDev": 27.902
+      }
+    },
+    {
+      "size": "10 KB",
+      "bytes": 10240,
+      "opsSec": 245459,
+      "statsUs": {
+        "count": 5000,
+        "min": 3.666,
+        "max": 179.042,
+        "mean": 4.074,
+        "median": 3.833,
+        "p90": 4.25,
+        "p95": 4.292,
+        "p99": 5.292,
+        "stdDev": 2.838
+      }
+    },
+    {
+      "size": "50 KB",
+      "bytes": 51200,
+      "opsSec": 61308,
+      "statsUs": {
+        "count": 5000,
+        "min": 15.541,
+        "max": 120.416,
+        "mean": 16.311,
+        "median": 15.792,
+        "p90": 17.75,
+        "p95": 17.958,
+        "p99": 22.125,
+        "stdDev": 2.631
+      }
+    },
+    {
+      "size": "250 KB",
+      "bytes": 256000,
+      "opsSec": 12911,
+      "statsUs": {
+        "count": 5000,
+        "min": 75.208,
+        "max": 148.792,
+        "mean": 77.453,
+        "median": 76.125,
+        "p90": 79.041,
+        "p95": 85.416,
+        "p99": 99.709,
+        "stdDev": 4.791
+      }
+    }
+  ],
+  "middlewareOverhead": {
+    "statsUs": {
+      "count": 2000,
+      "min": 2.583,
+      "max": 380.084,
+      "mean": 3.04,
+      "median": 2.667,
+      "p90": 3.5,
+      "p95": 3.708,
+      "p99": 4.292,
+      "stdDev": 8.489
+    },
+    "throughputOpsSec": 328947
+  },
+  "securityInvariants": {
+    "missingSecretFailClosed500": true,
+    "missingHeader401": true,
+    "missingRawBody400": true,
+    "tamperedPayload401": true
+  },
+  "timingSafeComparison": {
+    "matchUs": {
+      "count": 50000,
+      "min": 0,
+      "max": 9.916,
+      "mean": 0.061,
+      "median": 0.042,
+      "p90": 0.084,
+      "p95": 0.084,
+      "p99": 0.084,
+      "stdDev": 0.053
+    },
+    "diffEarlyUs": {
+      "count": 50000,
+      "min": 0,
+      "max": 14.5,
+      "mean": 0.062,
+      "median": 0.042,
+      "p90": 0.084,
+      "p95": 0.084,
+      "p99": 0.084,
+      "stdDev": 0.095
+    },
+    "diffLateUs": {
+      "count": 50000,
+      "min": 0,
+      "max": 308.5,
+      "mean": 0.068,
+      "median": 0.042,
+      "p90": 0.084,
+      "p95": 0.084,
+      "p99": 0.084,
+      "stdDev": 1.388
+    }
+  }
+}
