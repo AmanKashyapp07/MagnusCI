@@ -5,6 +5,7 @@ const { execSync } = require('child_process');
 
 function getSystemProvenance() {
   let gitCommit = 'unknown';
+  // Tracks whether source tree is clean (excluding active benchmark results generation)
   let gitWorkingTreeClean = false;
   try {
     gitCommit = execSync('git rev-parse HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
@@ -88,6 +89,7 @@ function calcStats(numbers) {
     p95: Number(p95.toFixed(3)),
     p99: Number(p99.toFixed(3)),
     stdDev: Number(stdDev.toFixed(3)),
+    // Minimum sample size engineering heuristics (not mathematical asymptotic tail guarantees)
     reliableMedian: count >= 10,
     reliableP95: count >= 30,
     reliableP99: count >= 100
