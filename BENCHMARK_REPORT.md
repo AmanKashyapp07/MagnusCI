@@ -51,7 +51,9 @@ All benchmarks were executed directly on local hardware without virtualization p
 | **PostgreSQL Database** | v14.20 (Homebrew, Port 5432, database: `ci_cd_engine`) |
 | **Timing Harness** | High-resolution monotonic timers (`process.hrtime.bigint()` / `perf_hooks.performance.now()`) |
 | **Baseline Git Commit** | `1634a43f2d9560daec51bcf018521b5a196de656` |
-| **Git Working Tree Status** | Clean (`gitWorkingTreeClean: true`) |
+| **Source Working Tree Status** | Clean (`gitWorkingTreeClean: true`, excluding generated result files) |
+
+> **Methodology Note on Sample Reliability Thresholds:** The percentile indicators `reliableMedian` ($N \ge 10$), `reliableP95` ($N \ge 30$), and `reliableP99` ($N \ge 100$) serve as pragmatic engineering heuristics for minimum observation counts. They indicate sample quality thresholds rather than formal mathematical guarantees of asymptotic tail latency distributions. Tail percentiles ($p95$, $p99$) on smaller workloads ($N < 100$) should be interpreted as empirical sample peaks.
 
 ---
 
