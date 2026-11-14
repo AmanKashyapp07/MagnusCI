@@ -6,7 +6,7 @@
 
 **Timing-Safe HMAC Ingress** • **Dynamic DAG Parallelism** • **Docker Sandbox Isolation** • **Real-Time Terminal Streaming** • **Local-First Architecture**
 
-[View Repository](https://github.com/AmanKashyapp07/ci-cd-engine) · [Localhost Dashboard](http://localhost:5001/ci/) · [Performance Benchmarks](BENCHMARK_REPORT.md) · [Demo Playbook](demo.md) · [Interview Prep](Interview-Prep/)
+[View Repository](https://github.com/AmanKashyapp07/MagnusCI) · [Localhost Dashboard](http://localhost:5001/ci/) · [Performance Benchmarks](BENCHMARK_REPORT.md) · [Demo Playbook](demo.md) · [Interview Prep](Interview-Prep/)
 
 ---
 
@@ -48,6 +48,10 @@ I built MagnusCI to address these challenges with a clean, container-native arch
   - [6. High-Throughput Log Streaming: Redis Pub/Sub to Socket.IO Bridge](#6-high-throughput-log-streaming-redis-pubsub-to-socketio-bridge)
   - [7. Ephemeral Workspace Allocation & Atomic Teardown Lifecycles](#7-ephemeral-workspace-allocation--atomic-teardown-lifecycles)
   - [8. Automated Local Previews & Artifact Harvesting](#8-automated-local-previews--artifact-harvesting)
+- [Performance Benchmarks & Empirical Audit](#performance-benchmarks--empirical-audit)
+  - [Performance Scorecard](#performance-scorecard)
+  - [Key Benchmark Takeaways](#key-benchmark-takeaways)
+  - [Reproducing the Benchmarks](#reproducing-the-benchmarks)
 - [Getting Started (Single-Command Launch)](#getting-started-single-command-launch)
 - [Core Engine Verification](#core-engine-verification)
 - [Future Roadmap](#future-roadmap)
@@ -351,6 +355,66 @@ Upon stage completion, `artifactService.js` and `previewService.js` scan the wor
 
 ---
 
+## Performance Benchmarks & Empirical Audit
+
+To measure subsystem behavior under real local workloads, MagnusCI includes a dedicated benchmark suite across 7 architectural layers—measuring application-level timings, inter-process communication, and local daemon interactions against live infrastructure (**BullMQ + Redis 8**, **PostgreSQL 14**, **Docker Engine 29.5**, and **Node.js v22**).
+
+> **Methodology Note:** All metrics are gathered from controlled local runs with monotonic high-resolution timers (`process.hrtime.bigint()`). Results include full system and Git commit provenance (`gitWorkingTreeClean: true`). For the full methodology, raw data tables, and statistical caveats, see the [Full Benchmark Report](BENCHMARK_REPORT.md).
+
+### Performance Scorecard
+
+| Subsystem Layer | Target Metric | Baseline / Naive | Measured (MagnusCI) | Delta / Speedup | Benchmark Method |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Build Queue** | Worker Throughput (N=500 jobs) | 159.75 jobs/s (Concurrency=1) | **1,363.47 jobs/s** (Concurrency=8) | **+753.5% throughput** (8.54x) | BullMQ Redis Streams multi-trial consumer scaling |
+| **Build Queue** | Queue Waiting Time (N=500 jobs) | 1,529.76 ms median | **137.86 ms** median (p95: 285.22 ms) | **91.0% wait reduction** | Multicore Redis concurrency scaling |
+| **DAG Scheduler** | Zero-Work Overhead (100 stages) | 0.768 ms (100 linear stages) | **0.035 ms** median (100 independent) | **35 µs** dispatch overhead | Event-driven dynamic readiness frontier |
+| **DAG Scheduler** | Readiness Frontier vs. Kahn (30 runs) | 122.30 ms (Kahn level barrier) | **101.22 ms** (Dynamic frontier) | **17.3% latency reduction** | Heterogeneous execution without barrier stalls |
+| **Parallel Pipeline** | 4-Stage Independent Pipeline | 800.00 ms (Sequential baseline) | **201.35 ms** (Parallel execution) | **3.97x speedup** (~theoretical 4.0x) | Concurrent stage dispatch with bind-mount isolation |
+| **Parallel Pipeline** | 5-Stage Diamond DAG (1→3→1) | 1,000.00 ms (Sequential baseline) | **603.68 ms** (Parallel execution) | **1.66x speedup** (~theoretical 1.67x) | Dynamic fan-out/fan-in resolution |
+| **Parallel Pipeline** | Branch Failure Speedup (4 executed) | 700.00 ms (Sequential baseline) | **603.71 ms** (Parallel execution) | **1.16x speedup** | Sibling branch completes; downstream blocked |
+| **Docker Sandbox** | Container Orchestration Overhead (N=10) | N/A (Direct host execution) | **134.70 ms** median (create + start + clean) | **Daemon lifecycle overhead** | Ephemeral `mkdtemp` scratch workspace bind |
+| **Docker Sandbox** | 4 Concurrent Containers Exec Time | 1,156.60 ms (Sequential cumulative) | **492.27 ms** (Concurrent Docker API) | **2.35x throughput boost** | Dockerode concurrent container dispatch with cgroups |
+| **Webhook Ingress** | HMAC-SHA256 Middleware Throughput | 100 µs (Budget ceiling) | **3.00 µs** median (p95: 4.42 µs) | **293,600 ops/sec** | Constant-time `crypto.timingSafeEqual` |
+| **Real-Time Logs** | Redis Pub/Sub to Socket.IO (1KB) | 1,000 chunks/s (Target requirement) | **20,604 chunks/s** (20.12 MB/s) | **20.6x throughput margin** | Non-blocking Redis Pub/Sub stream bridge |
+| **Real-Time Logs** | Multi-Client Fanout (20 clients) | 10.00 ms delivery latency ceiling | **0.37 ms** median (p95: 0.53 ms) | **129,537 client deliveries/s** | Synthetic loopback fanout (6,477 unique chunks/s) |
+| **Database Ops** | Build Creation (INSERT, 200 records)| 5.00 ms (Budget ceiling) | **0.19 ms** median (p95: 0.40 ms) | **4,444 ops/sec** | PostgreSQL pool with indexed foreign keys |
+| **Database Ops** | Pool Wait (100 Concurrency, Warmed)| 50.00 ms (Starvation ceiling) | **1.35 ms** median (p95: 7.51 ms) | **Sub-2ms median wait** | Warmed `pg.Pool` (25 conns) absorbing 4x load |
+
+### Key Benchmark Takeaways
+
+1. **Horizontal Worker Scaling:** Scaling worker concurrency from 1 to 8 increases BullMQ job throughput by **8.54x** (from 159.75 to 1,363.47 jobs/s) and reduces 500-job queue wait times by **91.0%** (1.53s down to 138 ms).
+2. **Dynamic Readiness vs. Kahn Barriers:** Unlike static level-barrier schedulers that block an entire execution tier until the slowest task finishes, MagnusCI's event-driven dynamic readiness frontier dispatches downstream stages the moment their direct prerequisites resolve, cutting pipeline duration by **17.3%** (-21.07 ms) on heterogeneous workloads.
+3. **Bounded Concurrency Protection:** Evaluated across limits 1, 2, 4, and 8 over 35 iterations per topology; strict concurrency bounds prevent memory and socket exhaustion while scaling independent 100-stage pipelines from 230 ms down to 30 ms.
+4. **Isolated Docker Container Cost:** Full sandbox lifecycle overhead is **205.27 ms** median (~135 ms daemon orchestration + ~70 ms container command execution). Built-in timeout enforcement successfully terminates runaway containers at the deadline (tested under 500 ms ceiling with 11.7 ms cleanup).
+5. **Ingress & Telemetry Efficiency:** Timing-safe webhook verification processes **293k ops/sec** with fail-closed security. The real-time log bridge delivers over **129k client deliveries/sec** across 20 simultaneous WebSocket dashboard clients with sub-millisecond median delivery latency (0.37 ms).
+
+### Reproducing the Benchmarks
+
+All benchmark suites are fully automated and reproducible against local infrastructure:
+
+```bash
+# Ensure local dependencies are running
+redis-cli ping           # Expected: PONG
+docker info >/dev/null   # Expected: Active
+psql -d ci_cd_engine -c "SELECT 1"
+
+# Execute all 7 benchmark suites in sequence
+./benchmarks/run_all_benchmarks.sh
+
+# Or run individual benchmarks:
+node benchmarks/01_queue_benchmark.js
+node benchmarks/02_dag_scheduler_benchmark.js
+node benchmarks/03_parallel_execution_bench.js
+node benchmarks/04_docker_execution_bench.js
+node benchmarks/05_webhook_signature_bench.js
+node benchmarks/06_logging_realtime_bench.js
+node benchmarks/07_database_bench.js
+```
+
+All raw outputs with system and Git commit provenance are generated in `benchmarks/results/*.json` and `benchmarks/results/*.csv`.
+
+---
+
 ## Getting Started (Single-Command Launch)
 
 ### Prerequisites
@@ -401,7 +465,7 @@ npm start
 Run the service-free regression test suite directly via Node:
 
 ```bash
-# Runs 10-point test suite covering local origins, HMAC validation, and DAG readiness
+# Runs 20-point test suite covering bounded concurrency, local origins, HMAC validation, and DAG readiness
 npm test
 
 # Or directly via start.sh:
@@ -426,6 +490,6 @@ This project is licensed under the [MIT License](LICENSE).
 <div align="center">
 
 Built and maintained by **Aman Kashyap**  
-[GitHub Profile](https://github.com/AmanKashyapp07) · [Report an Issue](https://github.com/AmanKashyapp07/ci-cd-engine/issues)
+[GitHub Profile](https://github.com/AmanKashyapp07) · [Report an Issue](https://github.com/AmanKashyapp07/MagnusCI/issues)
 
 </div>
