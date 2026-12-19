@@ -1,8 +1,8 @@
 Component,MedianMs,P95Ms,P99Ms,MeanMs,StdDevMs
-1. Create Container,38.916,75.889,83.058,45.694,15.553
-2. Start Container,73.432,93.351,94.618,76.459,11.825
-3. Exec & Wait,69.097,104.108,116.97,74.818,16.597
-4. Remove & Cleanup,12.763,25.869,28.944,15.179,6.033
-Total Docker Overhead,134.701,166.193,170.967,137.333,19.786
-Full Docker Lifecycle,205.267,254.086,264.856,212.152,24.682
-Host Shell Fallback,34.846,45.39,46.691,36.504,5.444
+1. Create Container,39.626,,,40.178,2.437
+2. Start Container,68.682,,,72.857,13.741
+3. Exec & Wait,51.034,,,52.166,3.235
+4. Remove & Cleanup,12.769,,,12.722,1.369
+Total Docker Overhead,120.939,,,125.757,15.558
+Full Docker Lifecycle,173.045,,,177.924,16.014
+Host Shell Fallback,4.081,,,5.658,2.659

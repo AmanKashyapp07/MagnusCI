@@ -12,13 +12,13 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14+-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Docker-dockerode-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 
-[View Repository](https://github.com/AmanKashyapp07/MagnusCI) · [Performance Benchmarks](BENCHMARK_REPORT.md) · [Demo Playbook](demo.md)
+[View Repository](https://github.com/AmanKashyapp07/MagnusCI) · [Performance Benchmarks](benchmarks/BENCHMARK_REPORT.md) · [Interview Demo Guide](INTERVIEW-DEMO.md)
 
 </div>
 
 ## At-a-Glance Performance Highlights
 
-Empirically measured against live local infrastructure (Apple M4, Node.js v22, Redis 8, PostgreSQL 14, Docker Engine 29.5). See [BENCHMARK_REPORT.md](BENCHMARK_REPORT.md) for methodology and raw data.
+Empirically measured against live local infrastructure (Apple M4, Node.js v22, Redis 8, PostgreSQL 14, Docker Engine 29.5). See [benchmarks/BENCHMARK_REPORT.md](benchmarks/BENCHMARK_REPORT.md) for methodology and raw data.
 
 | Subsystem | Verified Result | Engineering Mechanism |
 | :--- | :--- | :--- |
@@ -94,7 +94,7 @@ Traditional local runners and monolithic CI servers hit four recurring systems b
 | **Scheduler Engine** | Custom DAG Engine ([dag.js](backend/src/utils/dag.js)) | $O(V+E)$ DFS cycle check, dynamic readiness frontier with `Promise.race()` |
 | **Compute Sandboxing** | Docker Engine API (`dockerode`), cgroups v2 | 2GB RAM cap, 1-core CPU CFS throttle, timeout ceilings |
 | **Database & Persistence** | PostgreSQL 14+ | Relational persistence for builds, repositories, users, and logs |
-| **CLI & Orchestrator** | Unified Shell CLI ([start.sh](start.sh)) | Process management, loopback health verification, signal traps |
+| **CLI & Orchestrator** | Unified Shell CLI ([scripts/start.sh](scripts/start.sh)) | Process management, loopback health verification, signal traps |
 
 ---
 
@@ -107,7 +107,7 @@ Traditional local runners and monolithic CI servers hit four recurring systems b
  │                                INGRESS LAYER                                    │
  │                                                                                 │
  │   GitHub Push Webhook                CLI Demo Trigger          Dashboard        │
- │   (X-Hub-Signature-256)             (start.sh / npm demo)    (1-Click Access)   │
+ │   (X-Hub-Signature-256)        (scripts/start.sh / npm demo) (1-Click Access)   │
  └───────────────────────┬───────────────────────┬────────────────────────┬────────┘
                          │                       │                        │
                          ▼                       ▼                        ▼
@@ -239,15 +239,16 @@ npm --prefix frontend ci
 # 2. Copy environment template
 cp backend/.env.example backend/.env
 
-# 3. Start all services (Gateway :5001, Worker, Vite HMR :5173, and DB auto-seed)
-./start.sh
+# 3. Run preflight + start all services (Gateway :5001, Worker, Vite HMR :5173, and DB auto-seed)
+npm run demo
+# Or directly: ./scripts/start.sh
 ```
 
 ### Accessing the Dashboard & Triggering Builds
 - **Web UI:** Open `http://localhost:5001/ci/` and click **"Interviewer Demo Access"** to load `magnus-ci-demo`, then click **Run**.
 - **Offline Deterministic Demo (Zero Network Calls):**
   ```bash
-  npm run demo          # Successful 4-stage parallel DAG execution
+  npm run demo:run      # Successful 4-stage parallel DAG execution
   npm run demo:fail     # Demonstrates failure handling & downstream stage skipping
   ```
 - **Simulate Authenticated GitHub Push Webhook:**
@@ -265,8 +266,8 @@ Run the service-free regression test suite directly via Node:
 # Runs 20-point test suite covering bounded concurrency, local origins, HMAC validation, and DAG readiness
 npm test
 
-# Or directly via start.sh:
-./start.sh test
+# Or directly via scripts/start.sh:
+./scripts/start.sh test
 ```
 
 ---

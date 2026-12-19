@@ -13,7 +13,8 @@ export default function BuildModal({
   handleDownloadLogs,
   handleCopyLogs,
   copied,
-  getArtifactUrl
+  getArtifactUrl,
+  demoLight = true
 }) {
   const [viewMode, setViewMode] = useState('steps');
   const [expandedSteps, setExpandedSteps] = useState({});
@@ -120,8 +121,10 @@ export default function BuildModal({
           </div>
         )}
 
-        {/* Metrics Panel */}
-        <MetricsChart rawMetrics={selectedBuild.metrics} status={selectedBuild.status} />
+        {/* Metrics Panel (hidden in DEMO_LIGHT mode when container telemetry is off) */}
+        {!demoLight && (
+          <MetricsChart rawMetrics={selectedBuild.metrics} status={selectedBuild.status} />
+        )}
 
         {/* Logs Control Panel */}
         <div className="bg-[var(--bg-primary)] border-b border-[var(--border-subtle)] px-6 py-3 flex items-center justify-between select-none">

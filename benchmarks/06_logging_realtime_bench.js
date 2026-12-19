@@ -22,12 +22,10 @@ const { Server } = require('socket.io');
 const { io: ClientSocket } = require(path.join(__dirname, '../frontend/node_modules/socket.io-client'));
 const Redis = require('ioredis');
 const { performance } = require('perf_hooks');
+const benchConfig = require('./config');
 const { calcStats, saveResultsJson, saveResultsCsv, printStatsTable } = require('./utils');
 
-const REDIS_CONFIG = {
-  host: process.env.REDIS_HOST || '127.0.0.1',
-  port: parseInt(process.env.REDIS_PORT || '6379', 10)
-};
+const REDIS_CONFIG = benchConfig.redis;
 
 function generateLogChunk(bytes) {
   const line = `[BUILD-LOG-STREAM] Compiling module chunk at ${new Date().toISOString()} -- OK\n`;
@@ -64,13 +62,13 @@ async function setupGatewayAndBridge(port = 5999) {
     });
   });
 
-  await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
+  await new Promise(resolve => server.listen(port, benchConfig.host, resolve));
 
   return {
     server,
     ioServer,
     subRedis,
-    url: `http://127.0.0.1:${port}`
+    url: `http://${benchConfig.host}:${port}`
   };
 }
 

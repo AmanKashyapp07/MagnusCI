@@ -1,4 +1,26 @@
-export default function Footer({ repos = [], builds = [], dbStatus, dbTime }) {
+export default function Footer({ repos = [], builds = [], dbStatus, dbTime, demoLight = true }) {
+  if (demoLight) {
+    return (
+      <footer className="relative z-10 border-t border-[var(--border-subtle)] bg-[var(--bg-primary)] mt-auto transition-colors duration-300">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[var(--text-secondary)]">
+          <span>
+            © {new Date().getFullYear()} MagnusCI · Local Demo Light Mode
+          </span>
+          <div className="flex items-center gap-4">
+            {dbTime && (
+              <span>
+                DB sync: {new Date(dbTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-2 text-[10px] font-bold tracking-widest px-3 py-1 rounded-full border border-[var(--border-subtle)]">
+              <span className={`w-1.5 h-1.5 rounded-full ${dbStatus === "connected" ? "bg-[var(--status-success)]" : "bg-[var(--status-failed)]"}`} />
+              LOCAL DEMO
+            </span>
+          </div>
+        </div>
+      </footer>
+    );
+  }
   return (
     <footer className="relative z-10 border-t border-[var(--border-subtle)] bg-[var(--bg-primary)] mt-auto transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-6 py-12">

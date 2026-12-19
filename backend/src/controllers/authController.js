@@ -5,16 +5,24 @@ const userService = require('../services/userService');
 
 class AuthController {
   initiateGithubLogin(req, res) {
-    if (!config.GITHUB_CLIENT_ID || !config.GITHUB_CLIENT_SECRET) {
-      return res.status(503).json({ error: 'Optional GitHub login is not configured. Use local demo access.' });
+    if (!config.ENABLE_GITHUB_OAUTH || !config.GITHUB_CLIENT_ID || !config.GITHUB_CLIENT_SECRET) {
+      return res.status(503).json({
+        error: config.DEMO_LIGHT
+          ? 'GitHub OAuth is disabled in DEMO_LIGHT mode. Use local demo access.'
+          : 'Optional GitHub login is not configured. Use local demo access.'
+      });
     }
     const githubAuthUrl = `https://github.com/login/oauth/authorize?client_id=${config.GITHUB_CLIENT_ID}&scope=read:user&prompt=consent`;
     res.redirect(githubAuthUrl);
   }
 
   async handleGithubCallback(req, res, next) {
-    if (!config.GITHUB_CLIENT_ID || !config.GITHUB_CLIENT_SECRET) {
-      return res.status(503).json({ error: 'Optional GitHub login is not configured. Use local demo access.' });
+    if (!config.ENABLE_GITHUB_OAUTH || !config.GITHUB_CLIENT_ID || !config.GITHUB_CLIENT_SECRET) {
+      return res.status(503).json({
+        error: config.DEMO_LIGHT
+          ? 'GitHub OAuth is disabled in DEMO_LIGHT mode. Use local demo access.'
+          : 'Optional GitHub login is not configured. Use local demo access.'
+      });
     }
     const { code } = req.query;
 

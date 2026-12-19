@@ -4,11 +4,14 @@
   "private": true,
   "description": "MagnusCI Container-Native CI/CD Automation Engine",
   "scripts": {
-    "start": "bash start.sh",
-    "demo": "bash start.sh demo",
-    "demo:fail": "bash start.sh demo --fail",
-    "trigger": "bash start.sh trigger",
-    "test": "bash start.sh test",
+    "start": "bash scripts/start.sh",
+    "demo": "bash scripts/interview-preflight.sh --fix-ports --start",
+    "demo:check": "bash scripts/interview-preflight.sh",
+    "demo:run": "bash scripts/start.sh demo",
+    "demo:fail": "bash scripts/start.sh demo --fail",
+    "trigger": "bash scripts/start.sh trigger",
+    "test": "bash scripts/start.sh test",
+    "bench:all": "bash benchmarks/run_all_benchmarks.sh",
     "build:frontend": "npm --prefix frontend run build"
   }
 }

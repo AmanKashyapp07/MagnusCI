@@ -1,6 +1,6 @@
 Topology,Stages,SequentialBaselineMs,ParallelMedianMs,ParallelP95Ms,SpeedupRatio,MaxConcurrency,AvgConcurrency,OrderVerification
-1. Fully Sequential,4,800,804.47,806.375,0.99,1,0.99,PASSED
-2. Independent Parallel,4,800,201.35,201.551,3.97,4,3.99,PASSED
-3. Mixed Diamond,5,1000,603.68,603.974,1.66,3,1.66,PASSED
-4. Branch Failure,4,700,603.71,604.413,1.16,2,1.16,PASSED
-5. Multi Independent Trees,4,800,402.5,403.263,1.99,2,1.99,PASSED
+1. Fully Sequential,4,800,805.21,,0.99,1,1,PASSED
+2. Independent Parallel,4,800,201.37,,3.97,4,3.97,PASSED
+3. Mixed Diamond,5,1000,603.52,,1.66,3,1.66,PASSED
+4. Branch Failure,4,700,603.2,,1.16,2,1.16,PASSED
+5. Multi Independent Trees,4,800,402.57,,1.99,2,1.99,PASSED

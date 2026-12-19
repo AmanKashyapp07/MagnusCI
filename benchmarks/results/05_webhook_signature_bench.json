@@ -1,8 +1,10 @@
 {
+  "schemaVersion": "2.0",
+  "benchmark": "05_webhook_signature_bench",
   "metadata": {
-    "gitCommit": "1634a43f2d9560daec51bcf018521b5a196de656",
-    "gitWorkingTreeClean": true,
-    "timestamp": "2026-11-14T08:36:58.959Z",
+    "gitCommit": "b2e43cfdf04c72400e14e1c113b87301dcd00207",
+    "gitWorkingTreeClean": false,
+    "timestamp": "2026-12-19T14:50:18.613Z",
     "os": "Darwin 27.2.0 (darwin)",
     "arch": "arm64",
     "cpu": "Apple M4",
@@ -11,151 +13,160 @@
     "nodeVersion": "v22.20.0",
     "redisVersion": "8.8.0",
     "postgresVersion": "14.20",
-    "dockerVersion": "29.5.2"
+    "dockerVersion": "29.9.3"
   },
-  "hmacScaling": [
-    {
-      "size": "1 KB",
-      "bytes": 1024,
-      "opsSec": 516529,
-      "statsUs": {
-        "count": 5000,
-        "min": 1.084,
-        "max": 389.542,
-        "mean": 1.936,
-        "median": 1.667,
-        "p90": 1.833,
-        "p95": 2.417,
-        "p99": 5.041,
-        "stdDev": 6.769,
-        "reliableMedian": true,
-        "reliableP95": true,
-        "reliableP99": true
-      }
-    },
-    {
-      "size": "10 KB",
-      "bytes": 10240,
-      "opsSec": 225530,
-      "statsUs": {
-        "count": 5000,
-        "min": 4.125,
-        "max": 277.375,
-        "mean": 4.434,
-        "median": 4.25,
-        "p90": 4.333,
-        "p95": 4.419,
-        "p99": 6.916,
-        "stdDev": 4.126,
-        "reliableMedian": true,
-        "reliableP95": true,
-        "reliableP99": true
-      }
-    },
-    {
-      "size": "50 KB",
-      "bytes": 51200,
-      "opsSec": 54633,
-      "statsUs": {
-        "count": 5000,
-        "min": 17.25,
-        "max": 267.292,
-        "mean": 18.304,
-        "median": 17.75,
-        "p90": 19.084,
-        "p95": 21.125,
-        "p99": 26.792,
-        "stdDev": 4.29,
-        "reliableMedian": true,
-        "reliableP95": true,
-        "reliableP99": true
-      }
-    },
-    {
-      "size": "250 KB",
-      "bytes": 256000,
-      "opsSec": 11900,
-      "statsUs": {
-        "count": 5000,
-        "min": 76,
-        "max": 154,
-        "mean": 84.036,
-        "median": 83.208,
-        "p90": 85.75,
-        "p95": 87.333,
-        "p99": 93.835,
-        "stdDev": 2.609,
-        "reliableMedian": true,
-        "reliableP95": true,
-        "reliableP99": true
-      }
-    }
-  ],
-  "middlewareOverhead": {
-    "statsUs": {
-      "count": 2000,
-      "min": 2.833,
-      "max": 164.125,
-      "mean": 3.406,
-      "median": 3,
-      "p90": 3.959,
-      "p95": 4.416,
-      "p99": 6.627,
-      "stdDev": 4.351,
-      "reliableMedian": true,
-      "reliableP95": true,
-      "reliableP99": true
-    },
-    "throughputOpsSec": 293600
+  "configSnapshot": {
+    "demoLight": true,
+    "enableDocker": true,
+    "redis": "127.0.0.1:6379",
+    "postgres": "127.0.0.1:5432/ci_cd_engine",
+    "dockerImage": "alpine:latest"
   },
-  "securityInvariants": {
-    "missingSecretFailClosed500": true,
-    "missingHeader401": true,
-    "missingRawBody400": true,
-    "tamperedPayload401": true
-  },
-  "timingSafeComparison": {
-    "matchUs": {
-      "count": 50000,
-      "min": 0,
-      "max": 681.959,
-      "mean": 0.077,
-      "median": 0.042,
-      "p90": 0.084,
-      "p95": 0.084,
-      "p99": 0.084,
-      "stdDev": 3.05,
-      "reliableMedian": true,
-      "reliableP95": true,
-      "reliableP99": true
+  "results": {
+    "hmacScaling": [
+      {
+        "size": "1 KB",
+        "bytes": 1024,
+        "opsSec": 497265,
+        "statsUs": {
+          "count": 5000,
+          "min": 1.125,
+          "max": 348.875,
+          "mean": 2.011,
+          "median": 1.625,
+          "p90": 1.792,
+          "p95": 2.875,
+          "p99": 4.876,
+          "stdDev": 8.132,
+          "reliableMedian": true,
+          "reliableP95": true,
+          "reliableP99": true
+        }
+      },
+      {
+        "size": "10 KB",
+        "bytes": 10240,
+        "opsSec": 221533,
+        "statsUs": {
+          "count": 5000,
+          "min": 4.125,
+          "max": 269.834,
+          "mean": 4.514,
+          "median": 4.25,
+          "p90": 4.375,
+          "p95": 5.084,
+          "p99": 7,
+          "stdDev": 4.177,
+          "reliableMedian": true,
+          "reliableP95": true,
+          "reliableP99": true
+        }
+      },
+      {
+        "size": "50 KB",
+        "bytes": 51200,
+        "opsSec": 54909,
+        "statsUs": {
+          "count": 5000,
+          "min": 17.5,
+          "max": 265.958,
+          "mean": 18.212,
+          "median": 17.792,
+          "p90": 17.917,
+          "p95": 19.042,
+          "p99": 27.38,
+          "stdDev": 4.237,
+          "reliableMedian": true,
+          "reliableP95": true,
+          "reliableP99": true
+        }
+      },
+      {
+        "size": "250 KB",
+        "bytes": 256000,
+        "opsSec": 11597,
+        "statsUs": {
+          "count": 5000,
+          "min": 84.958,
+          "max": 274.166,
+          "mean": 86.226,
+          "median": 85.458,
+          "p90": 87.5,
+          "p95": 89.25,
+          "p99": 96.504,
+          "stdDev": 4.739,
+          "reliableMedian": true,
+          "reliableP95": true,
+          "reliableP99": true
+        }
+      }
+    ],
+    "middlewareOverhead": {
+      "statsUs": {
+        "count": 2000,
+        "min": 2.875,
+        "max": 162.083,
+        "mean": 3.646,
+        "median": 3.042,
+        "p90": 4.125,
+        "p95": 5.379,
+        "p99": 13.378,
+        "stdDev": 4.728,
+        "reliableMedian": true,
+        "reliableP95": true,
+        "reliableP99": true
+      },
+      "throughputOpsSec": 274273
     },
-    "diffEarlyUs": {
-      "count": 50000,
-      "min": 0,
-      "max": 7.5,
-      "mean": 0.063,
-      "median": 0.042,
-      "p90": 0.084,
-      "p95": 0.084,
-      "p99": 0.084,
-      "stdDev": 0.055,
-      "reliableMedian": true,
-      "reliableP95": true,
-      "reliableP99": true
+    "securityInvariants": {
+      "missingSecretFailClosed500": true,
+      "missingHeader401": true,
+      "missingRawBody400": true,
+      "tamperedPayload401": true
     },
-    "diffLateUs": {
-      "count": 50000,
-      "min": 0,
-      "max": 311,
-      "mean": 0.07,
-      "median": 0.042,
-      "p90": 0.084,
-      "p95": 0.084,
-      "p99": 0.084,
-      "stdDev": 1.395,
-      "reliableMedian": true,
-      "reliableP95": true,
-      "reliableP99": true
+    "timingSafeComparison": {
+      "matchUs": {
+        "count": 50000,
+        "min": 0,
+        "max": 18.291,
+        "mean": 0.066,
+        "median": 0.083,
+        "p90": 0.084,
+        "p95": 0.084,
+        "p99": 0.166,
+        "stdDev": 0.119,
+        "reliableMedian": true,
+        "reliableP95": true,
+        "reliableP99": true
+      },
+      "diffEarlyUs": {
+        "count": 50000,
+        "min": 0,
+        "max": 15.208,
+        "mean": 0.065,
+        "median": 0.083,
+        "p90": 0.084,
+        "p95": 0.084,
+        "p99": 0.125,
+        "stdDev": 0.085,
+        "reliableMedian": true,
+        "reliableP95": true,
+        "reliableP99": true
+      },
+      "diffLateUs": {
+        "count": 50000,
+        "min": 0,
+        "max": 18.416,
+        "mean": 0.066,
+        "median": 0.083,
+        "p90": 0.084,
+        "p95": 0.084,
+        "p99": 0.125,
+        "stdDev": 0.148,
+        "reliableMedian": true,
+        "reliableP95": true,
+        "reliableP99": true
+      }
     }
   }
 }

@@ -1,5 +1,5 @@
 
-export default function Header({ user, dbStatus, handleLogout, isDarkMode, setIsDarkMode }) {
+export default function Header({ user, dbStatus, demoLight = true, handleLogout, isDarkMode, setIsDarkMode }) {
   if (!user) return null;
 
   return (
@@ -12,6 +12,11 @@ export default function Header({ user, dbStatus, handleLogout, isDarkMode, setIs
         </div>
         
         <div className="flex items-center gap-4">
+          {demoLight && (
+            <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--text-secondary)]">
+              Demo Light
+            </span>
+          )}
           <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
             <span className="relative flex h-2 w-2">
               {dbStatus === "connected" && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--status-success)] opacity-75"></span>}
