@@ -1,8 +1,10 @@
 {
+  "schemaVersion": "2.0",
+  "benchmark": "04_docker_execution_bench",
   "metadata": {
-    "gitCommit": "1634a43f2d9560daec51bcf018521b5a196de656",
-    "gitWorkingTreeClean": true,
-    "timestamp": "2026-11-14T08:36:53.821Z",
+    "gitCommit": "b2e43cfdf04c72400e14e1c113b87301dcd00207",
+    "gitWorkingTreeClean": false,
+    "timestamp": "2026-12-19T14:50:17.719Z",
     "os": "Darwin 27.2.0 (darwin)",
     "arch": "arm64",
     "cpu": "Apple M4",
@@ -11,172 +13,181 @@
     "nodeVersion": "v22.20.0",
     "redisVersion": "8.8.0",
     "postgresVersion": "14.20",
-    "dockerVersion": "29.5.2"
+    "dockerVersion": "29.9.3"
   },
-  "dockerStageLifecycle": {
-    "createStats": {
-      "count": 10,
-      "min": 33.364,
-      "max": 84.85,
-      "mean": 45.694,
-      "median": 38.916,
-      "p90": 66.928,
-      "p95": 75.889,
-      "p99": 83.058,
-      "stdDev": 15.553,
-      "reliableMedian": true,
-      "reliableP95": false,
-      "reliableP99": false
+  "configSnapshot": {
+    "demoLight": true,
+    "enableDocker": true,
+    "redis": "127.0.0.1:6379",
+    "postgres": "127.0.0.1:5432/ci_cd_engine",
+    "dockerImage": "alpine:latest"
+  },
+  "results": {
+    "dockerStageLifecycle": {
+      "createStats": {
+        "count": 15,
+        "min": 36.849,
+        "max": 45.349,
+        "mean": 40.178,
+        "median": 39.626,
+        "p90": null,
+        "p95": null,
+        "p99": null,
+        "stdDev": 2.437,
+        "reliableMedian": true,
+        "reliableP95": false,
+        "reliableP99": false
+      },
+      "startStats": {
+        "count": 15,
+        "min": 64.951,
+        "max": 122.212,
+        "mean": 72.857,
+        "median": 68.682,
+        "p90": null,
+        "p95": null,
+        "p99": null,
+        "stdDev": 13.741,
+        "reliableMedian": true,
+        "reliableP95": false,
+        "reliableP99": false
+      },
+      "execStats": {
+        "count": 15,
+        "min": 47.641,
+        "max": 58.996,
+        "mean": 52.166,
+        "median": 51.034,
+        "p90": null,
+        "p95": null,
+        "p99": null,
+        "stdDev": 3.235,
+        "reliableMedian": true,
+        "reliableP95": false,
+        "reliableP99": false
+      },
+      "cleanupStats": {
+        "count": 15,
+        "min": 10.576,
+        "max": 14.956,
+        "mean": 12.722,
+        "median": 12.769,
+        "p90": null,
+        "p95": null,
+        "p99": null,
+        "stdDev": 1.369,
+        "reliableMedian": true,
+        "reliableP95": false,
+        "reliableP99": false
+      },
+      "overheadStats": {
+        "count": 15,
+        "min": 113.99,
+        "max": 181.281,
+        "mean": 125.757,
+        "median": 120.939,
+        "p90": null,
+        "p95": null,
+        "p99": null,
+        "stdDev": 15.558,
+        "reliableMedian": true,
+        "reliableP95": false,
+        "reliableP99": false
+      },
+      "totalStats": {
+        "count": 15,
+        "min": 163.95,
+        "max": 233.678,
+        "mean": 177.924,
+        "median": 173.045,
+        "p90": null,
+        "p95": null,
+        "p99": null,
+        "stdDev": 16.014,
+        "reliableMedian": true,
+        "reliableP95": false,
+        "reliableP99": false
+      }
     },
-    "startStats": {
-      "count": 10,
-      "min": 60.486,
-      "max": 94.934,
-      "mean": 76.459,
-      "median": 73.432,
-      "p90": 91.768,
-      "p95": 93.351,
-      "p99": 94.618,
-      "stdDev": 11.825,
-      "reliableMedian": true,
-      "reliableP95": false,
-      "reliableP99": false
+    "concurrentContainerScaling": {
+      "Concurrency_1": {
+        "count": 5,
+        "min": 258.394,
+        "max": 261.543,
+        "mean": 260.026,
+        "median": 260.029,
+        "p90": null,
+        "p95": null,
+        "p99": null,
+        "stdDev": 1.132,
+        "reliableMedian": false,
+        "reliableP95": false,
+        "reliableP99": false
+      },
+      "Concurrency_2": {
+        "count": 5,
+        "min": 302.761,
+        "max": 349.101,
+        "mean": 317.49,
+        "median": 309.611,
+        "p90": null,
+        "p95": null,
+        "p99": null,
+        "stdDev": 16.551,
+        "reliableMedian": false,
+        "reliableP95": false,
+        "reliableP99": false
+      },
+      "Concurrency_4": {
+        "count": 5,
+        "min": 405.702,
+        "max": 461.478,
+        "mean": 440.306,
+        "median": 454.897,
+        "p90": null,
+        "p95": null,
+        "p99": null,
+        "stdDev": 22.681,
+        "reliableMedian": false,
+        "reliableP95": false,
+        "reliableP99": false
+      }
     },
-    "execStats": {
-      "count": 10,
-      "min": 60.246,
-      "max": 120.185,
-      "mean": 74.818,
-      "median": 69.097,
-      "p90": 88.032,
-      "p95": 104.108,
-      "p99": 116.97,
-      "stdDev": 16.597,
-      "reliableMedian": true,
-      "reliableP95": false,
-      "reliableP99": false
+    "timeoutEnforcement": {
+      "timedOut": true,
+      "totalElapsedMs": 713.91,
+      "cleanupAfterTimeoutMs": 13.27
     },
-    "cleanupStats": {
-      "count": 10,
-      "min": 9.302,
-      "max": 29.712,
-      "mean": 15.179,
-      "median": 12.763,
-      "p90": 22.025,
-      "p95": 25.869,
-      "p99": 28.944,
-      "stdDev": 6.033,
-      "reliableMedian": true,
-      "reliableP95": false,
-      "reliableP99": false
-    },
-    "overheadStats": {
-      "count": 10,
-      "min": 110.668,
-      "max": 172.161,
-      "mean": 137.333,
-      "median": 134.701,
-      "p90": 160.226,
-      "p95": 166.193,
-      "p99": 170.967,
-      "stdDev": 19.786,
-      "reliableMedian": true,
-      "reliableP95": false,
-      "reliableP99": false
-    },
-    "totalStats": {
-      "count": 10,
-      "min": 184.365,
-      "max": 267.549,
-      "mean": 212.152,
-      "median": 205.267,
-      "p90": 240.624,
-      "p95": 254.086,
-      "p99": 264.856,
-      "stdDev": 24.682,
-      "reliableMedian": true,
-      "reliableP95": false,
-      "reliableP99": false
+    "hostFallbackComparison": {
+      "hostShellStats": {
+        "count": 15,
+        "min": 3.433,
+        "max": 12.234,
+        "mean": 5.658,
+        "median": 4.081,
+        "p90": null,
+        "p95": null,
+        "p99": null,
+        "stdDev": 2.659,
+        "reliableMedian": true,
+        "reliableP95": false,
+        "reliableP99": false
+      },
+      "dockerStats": {
+        "count": 15,
+        "min": 163.95,
+        "max": 233.678,
+        "mean": 177.924,
+        "median": 173.045,
+        "p90": null,
+        "p95": null,
+        "p99": null,
+        "stdDev": 16.014,
+        "reliableMedian": true,
+        "reliableP95": false,
+        "reliableP99": false
+      },
+      "isolationCostMs": 168.96
     }
-  },
-  "concurrentContainerScaling": {
-    "Concurrency_1": {
-      "count": 5,
-      "min": 282.229,
-      "max": 298.339,
-      "mean": 288.728,
-      "median": 289.15,
-      "p90": 295.582,
-      "p95": 296.96,
-      "p99": 298.063,
-      "stdDev": 6.021,
-      "reliableMedian": false,
-      "reliableP95": false,
-      "reliableP99": false
-    },
-    "Concurrency_2": {
-      "count": 5,
-      "min": 326.392,
-      "max": 372.154,
-      "mean": 339.283,
-      "median": 332.408,
-      "p90": 358.215,
-      "p95": 365.184,
-      "p99": 370.76,
-      "stdDev": 16.862,
-      "reliableMedian": false,
-      "reliableP95": false,
-      "reliableP99": false
-    },
-    "Concurrency_4": {
-      "count": 5,
-      "min": 437.917,
-      "max": 546.562,
-      "mean": 491.841,
-      "median": 492.272,
-      "p90": 532.224,
-      "p95": 539.393,
-      "p99": 545.128,
-      "stdDev": 36.504,
-      "reliableMedian": false,
-      "reliableP95": false,
-      "reliableP99": false
-    }
-  },
-  "timeoutEnforcement": {
-    "timedOut": true,
-    "totalElapsedMs": 701.26,
-    "cleanupAfterTimeoutMs": 11.73
-  },
-  "hostFallbackComparison": {
-    "hostShellStats": {
-      "count": 10,
-      "min": 29.528,
-      "max": 47.016,
-      "mean": 36.504,
-      "median": 34.846,
-      "p90": 43.764,
-      "p95": 45.39,
-      "p99": 46.691,
-      "stdDev": 5.444,
-      "reliableMedian": true,
-      "reliableP95": false,
-      "reliableP99": false
-    },
-    "dockerStats": {
-      "count": 10,
-      "min": 184.365,
-      "max": 267.549,
-      "mean": 212.152,
-      "median": 205.267,
-      "p90": 240.624,
-      "p95": 254.086,
-      "p99": 264.856,
-      "stdDev": 24.682,
-      "reliableMedian": true,
-      "reliableP95": false,
-      "reliableP99": false
-    },
-    "isolationCostMs": 170.42
   }
 }

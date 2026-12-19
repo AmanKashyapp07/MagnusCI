@@ -73,8 +73,19 @@ const getDockerSocket = () => {
 // Initialize Docker Client Instance
 const docker = new Docker({ socketPath: getDockerSocket() });
 
+const dockerEnabled = config.ENABLE_DOCKER !== undefined ? Boolean(config.ENABLE_DOCKER) : !config.DEMO_LIGHT;
+const cacheEnabled = config.ENABLE_CACHE !== undefined ? Boolean(config.ENABLE_CACHE) : !config.DEMO_LIGHT;
+const telemetryEnabled = dockerEnabled && (config.ENABLE_CONTAINER_TELEMETRY !== undefined ? Boolean(config.ENABLE_CONTAINER_TELEMETRY) : !config.DEMO_LIGHT);
+
 let isDockerAvailable = null;
 const checkDockerDaemon = async () => {
+  if (!dockerEnabled) {
+    if (isDockerAvailable === null) {
+      logWorker('DEMO_LIGHT active (ENABLE_DOCKER=false); using local sandbox runner.');
+    }
+    isDockerAvailable = false;
+    return false;
+  }
   if (isDockerAvailable !== null) return isDockerAvailable;
   try {
     await docker.ping();
@@ -314,17 +325,23 @@ const worker = new Worker('build-queue', async (job) => {
     logWorker(`Detected context: Language=${language}, Image=${defaultImage}`);
     buildLogs += logEngine(`Detected context: Language=${styles.cyan}${language}${styles.reset}, Base Image=${styles.cyan}${defaultImage}${styles.reset}\n`);
 
-    // 6. Restore Dependency Cache if lockfile present
+    // 6. Restore Dependency Cache if lockfile present and enabled
     let cacheHash = null;
-    try {
-      logWorker(`Resolving dependency caching strategy...`);
-      const cacheRes = await restoreCache(workspacePath, language, repositoryId);
-      cacheHash = cacheRes.hash;
-      logWorker(`Cache result: ${cacheRes.message}`);
-      buildLogs += logEngine(`Dependency cache: ${cacheRes.message}\n`);
+    if (cacheEnabled) {
+      try {
+        logWorker(`Resolving dependency caching strategy...`);
+        const cacheRes = await restoreCache(workspacePath, language, repositoryId);
+        cacheHash = cacheRes.hash;
+        logWorker(`Cache result: ${cacheRes.message}`);
+        buildLogs += logEngine(`Dependency cache: ${cacheRes.message}\n`);
+        await saveLogs(buildId, buildLogs);
+      } catch (cacheErr) {
+        logError(`Cache restoration encountered non-fatal issue:`, cacheErr);
+      }
+    } else {
+      logWorker('Dependency cache skipped (DEMO_LIGHT mode).');
+      buildLogs += logEngine('Dependency cache: skipped (DEMO_LIGHT mode).\n');
       await saveLogs(buildId, buildLogs);
-    } catch (cacheErr) {
-      logError(`Cache restoration encountered non-fatal issue:`, cacheErr);
     }
 
     // 7. Parse Pipeline Stages & DAG Configuration
@@ -347,26 +364,28 @@ const worker = new Worker('build-queue', async (job) => {
 
     const binds = [`${workspacePath}:/workspace`];
 
-    // 8. Telemetry Poller (2000ms Interval)
-    statsInterval = setInterval(async () => {
-      for (const [sName, cInst] of Object.entries(activeContainers)) {
-        if (!cInst) continue;
-        try {
-          const stats = await cInst.stats({ stream: false });
-          const cpuDelta = stats.cpu_stats.cpu_usage.total_usage - stats.precpu_stats.cpu_usage.total_usage;
-          const systemDelta = stats.cpu_stats.system_cpu_usage - stats.precpu_stats.system_cpu_usage;
-          const cpuPercent = systemDelta > 0 && cpuDelta > 0 ? (cpuDelta / systemDelta) * (stats.cpu_stats.online_cpus || 1) * 100 : 0.0;
-          
-          const memoryMB = (stats.memory_stats.usage || 0) / (1024 * 1024);
-          const memLimitMB = (stats.memory_stats.limit || 1) / (1024 * 1024);
-          const memoryPercent = (memoryMB / memLimitMB) * 100;
+    // 8. Telemetry Poller (2000ms Interval, only when Docker container telemetry is enabled)
+    if (telemetryEnabled) {
+      statsInterval = setInterval(async () => {
+        for (const [sName, cInst] of Object.entries(activeContainers)) {
+          if (!cInst) continue;
+          try {
+            const stats = await cInst.stats({ stream: false });
+            const cpuDelta = stats.cpu_stats.cpu_usage.total_usage - stats.precpu_stats.cpu_usage.total_usage;
+            const systemDelta = stats.cpu_stats.system_cpu_usage - stats.precpu_stats.system_cpu_usage;
+            const cpuPercent = systemDelta > 0 && cpuDelta > 0 ? (cpuDelta / systemDelta) * (stats.cpu_stats.online_cpus || 1) * 100 : 0.0;
+            
+            const memoryMB = (stats.memory_stats.usage || 0) / (1024 * 1024);
+            const memLimitMB = (stats.memory_stats.limit || 1) / (1024 * 1024);
+            const memoryPercent = (memoryMB / memLimitMB) * 100;
 
-          logWorker(`[TELEMETRY] Stage '${sName}' -> CPU: ${cpuPercent.toFixed(1)}% | RAM: ${memoryMB.toFixed(1)}MB (${memoryPercent.toFixed(1)}%)`);
-        } catch (e) {
-          // Silent catch
+            logWorker(`[TELEMETRY] Stage '${sName}' -> CPU: ${cpuPercent.toFixed(1)}% | RAM: ${memoryMB.toFixed(1)}MB (${memoryPercent.toFixed(1)}%)`);
+          } catch (e) {
+            // Silent catch
+          }
         }
-      }
-    }, 2000);
+      }, 2000);
+    }
 
     // 9. Throttled Log Stream Saver (1000ms Interval)
     let lastSavedLogs = '';

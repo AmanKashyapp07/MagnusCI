@@ -15,6 +15,7 @@
  */
 
 const { performance } = require('perf_hooks');
+require('./config');
 const pool = require('../backend/src/db');
 const { calcStats, saveResultsJson, saveResultsCsv, printStatsTable } = require('./utils');
 

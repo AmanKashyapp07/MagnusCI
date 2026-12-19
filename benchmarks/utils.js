@@ -72,9 +72,9 @@ function calcStats(numbers) {
   };
 
   const median = percentile(50);
-  const p90 = percentile(90);
-  const p95 = percentile(95);
-  const p99 = percentile(99);
+  const p90 = count >= 20 ? percentile(90) : null;
+  const p95 = count >= 30 ? percentile(95) : null;
+  const p99 = count >= 100 ? percentile(99) : null;
 
   const variance = sorted.reduce((acc, val) => acc + Math.pow(val - mean, 2), 0) / count;
   const stdDev = Math.sqrt(variance);
@@ -85,11 +85,11 @@ function calcStats(numbers) {
     max: Number(max.toFixed(3)),
     mean: Number(mean.toFixed(3)),
     median: Number(median.toFixed(3)),
-    p90: Number(p90.toFixed(3)),
-    p95: Number(p95.toFixed(3)),
-    p99: Number(p99.toFixed(3)),
+    p90: p90 !== null ? Number(p90.toFixed(3)) : null,
+    p95: p95 !== null ? Number(p95.toFixed(3)) : null,
+    p99: p99 !== null ? Number(p99.toFixed(3)) : null,
     stdDev: Number(stdDev.toFixed(3)),
-    // Minimum sample size engineering heuristics (not mathematical asymptotic tail guarantees)
+    // Minimum sample size engineering heuristics (null percentiles when n is below threshold)
     reliableMedian: count >= 10,
     reliableP95: count >= 30,
     reliableP99: count >= 100
@@ -100,14 +100,24 @@ function saveResultsJson(basename, data) {
   const dir = path.join(__dirname, 'results');
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   const filePath = path.join(dir, `${basename}.json`);
-  
+  const benchConfig = require('./config');
+
   const payloadWithProvenance = {
+    schemaVersion: '2.0',
+    benchmark: basename,
     metadata: getSystemProvenance(),
-    ...data
+    configSnapshot: {
+      demoLight: benchConfig.demoLight,
+      enableDocker: benchConfig.enableDocker,
+      redis: `${benchConfig.redis.host}:${benchConfig.redis.port}`,
+      postgres: `${benchConfig.postgres.host}:${benchConfig.postgres.port}/${benchConfig.postgres.database}`,
+      dockerImage: benchConfig.docker.image,
+    },
+    results: data
   };
 
   fs.writeFileSync(filePath, JSON.stringify(payloadWithProvenance, null, 2), 'utf8');
-  console.log(`Saved JSON results with system provenance to: ${filePath}`);
+  console.log(`Saved JSON results with envelope v2.0 to: ${filePath}`);
 }
 
 function saveResultsCsv(basename, headers, rows) {

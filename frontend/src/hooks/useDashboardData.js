@@ -12,6 +12,7 @@ import { getCachedData, setCachedData } from "../utils/localCache";
 export function useDashboardData(token, fetchWithAuth, showToast) {
   const [dbStatus, setDbStatus] = useState("checking");
   const [dbTime, setDbTime] = useState("");
+  const [demoLight, setDemoLight] = useState(true);
   // Initialize with locally cached static state for instantaneous UI render on reload
   const [repos, setRepos] = useState(() => getCachedData("dashboard_repos", []));
   const [builds, setBuilds] = useState(() => getCachedData("dashboard_builds", []));
@@ -25,6 +26,9 @@ export function useDashboardData(token, fetchWithAuth, showToast) {
   const checkHealth = useCallback(async () => {
     try {
       const data = await getHealth();
+      if (typeof data.demoLight === "boolean") {
+        setDemoLight(data.demoLight);
+      }
       if (data.status === "healthy") {
         setDbStatus("connected");
         setDbTime(data.time);
@@ -166,6 +170,7 @@ export function useDashboardData(token, fetchWithAuth, showToast) {
   return {
     dbStatus,
     dbTime,
+    demoLight,
     repos,
     builds,
     repoName,

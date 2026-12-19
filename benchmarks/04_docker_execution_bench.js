@@ -21,22 +21,15 @@ const path = require('path');
 const os = require('os');
 const { spawn } = require('child_process');
 const { performance } = require('perf_hooks');
+const benchConfig = require('./config');
 const { calcStats, saveResultsJson, saveResultsCsv, printStatsTable } = require('./utils');
 
-// Locate Docker socket
-function getDockerSocket() {
-  if (process.env.DOCKER_SOCKET) return process.env.DOCKER_SOCKET;
-  if (fs.existsSync('/var/run/docker.sock')) return '/var/run/docker.sock';
-  const homeSock = path.join(process.env.HOME || '', '.docker/run/docker.sock');
-  if (fs.existsSync(homeSock)) return homeSock;
-  return '/var/run/docker.sock';
-}
-
-const docker = new Docker({ socketPath: getDockerSocket() });
+const docker = new Docker({ socketPath: benchConfig.docker.socketPath });
+const BENCH_IMAGE = benchConfig.docker.image;
 
 async function executeDockerStageLifecycle({
-  image = 'node:20-alpine',
-  cmd = 'echo "MagnusCI container benchmark" && node -v'
+  image = BENCH_IMAGE,
+  cmd = 'echo "MagnusCI container benchmark"'
 } = {}) {
   // Create an isolated ephemeral workspace for the benchmark
   const benchWorkspace = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'magnus-bench-ws-'));
@@ -218,7 +211,7 @@ async function main() {
     process.exit(1);
   }
 
-  const ITERATIONS = 10;
+  const ITERATIONS = 15;
   const createTimes = [];
   const startTimes = [];
   const execTimes = [];
@@ -226,11 +219,11 @@ async function main() {
   const overheadTimes = [];
   const totalTimes = [];
 
-  console.log(`\nExecuting ${ITERATIONS} container lifecycle runs on 'node:20-alpine'...`);
+  console.log(`\nExecuting ${ITERATIONS} container lifecycle runs on '${BENCH_IMAGE}'...`);
   for (let i = 0; i < ITERATIONS; i++) {
     const metrics = await executeDockerStageLifecycle({
-      image: 'node:20-alpine',
-      cmd: 'node -e "const x = 2 + 2; console.log(x);"'
+      image: BENCH_IMAGE,
+      cmd: 'echo "MagnusCI benchmark"'
     });
     createTimes.push(metrics.createMs);
     startTimes.push(metrics.startMs);
@@ -275,7 +268,7 @@ async function main() {
   const hostTimes = [];
   for (let i = 0; i < ITERATIONS; i++) {
     const hostRes = await executeHostShellStageLifecycle({
-      cmd: 'node -e "const x = 2 + 2; console.log(x);"'
+      cmd: 'echo "MagnusCI benchmark"'
     });
     hostTimes.push(hostRes.totalLifecycleMs);
   }

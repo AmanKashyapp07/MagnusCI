@@ -67,7 +67,7 @@ function cleanLogLine(line) {
   cleanLine = cleanLine.replace(/^(?:\u001b\[[0-9;]*m)?\[[A-Z0-9_-]+\](?:\u001b\[[0-9;]*m)?\s*/i, '');
   
   // Strip all emojis and symbol icons for readable terminal output
-  cleanLine = cleanLine.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{1F900}-\u{1F9FF}\u{2300}-\u{23FF}✔❌✅⚡🚀✨🔒🐳📦🛠\uFE0F]/gu, '');
+  cleanLine = cleanLine.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{2300}-\u{23FF}✔❌✅⚡🚀✨🔒🐳📦]\uFE0F?/gu, '');
   
   return cleanLine.replace(/\s+/g, ' ').trimStart();
 }

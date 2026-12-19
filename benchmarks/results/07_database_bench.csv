@@ -1,7 +1,7 @@
 Operation,MedianMs,P95Ms,P99Ms,MeanMs,StdDevMs
-Build Creation (INSERT),0.189,0.403,0.714,0.225,0.292
-Status Transition RUNNING,0.116,0.139,0.296,0.124,0.046
-Status Transition SUCCESS,0.119,0.147,0.282,0.125,0.03
-Log Snapshot Insert,0.102,0.125,0.278,0.11,0.04
-Log Snapshot Update,0.102,0.123,0.221,0.105,0.02
-Query Retrieval (SELECT),0.374,0.452,0.566,0.391,0.101
+Build Creation (INSERT),0.227,0.481,0.625,0.265,0.255
+Status Transition RUNNING,0.221,0.405,0.559,0.235,0.104
+Status Transition SUCCESS,0.216,0.377,0.87,0.244,0.136
+Log Snapshot Insert,0.182,0.394,0.605,0.205,0.133
+Log Snapshot Update,0.177,0.357,0.675,0.198,0.129
+Query Retrieval (SELECT),1.007,1.55,2.319,1.019,0.343

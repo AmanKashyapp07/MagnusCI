@@ -1,0 +1,72 @@
+name: MagnusCI CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-pyramid:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:14-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_password
+          POSTGRES_DB: ci_cd_engine
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      PORT: 5001
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_ci_password
+      POSTGRES_DB: ci_cd_engine
+      POSTGRES_PORT: 5432
+      REDIS_PORT: 6379
+      JWT_SECRET: ci-jwt-secret
+      GITHUB_WEBHOOK_SECRET: ci-webhook-secret
+      DEMO_LIGHT: 'true'
+      REQUIRE_INFRA: 'true'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install backend & frontend dependencies
+        run: |
+          npm --prefix backend ci
+          npm --prefix frontend ci
+
+      - name: Run unit tests with coverage
+        run: bash scripts/test.sh unit --coverage
+
+      - name: Run frontend lint, build & unit tests
+        run: bash scripts/test.sh frontend
+
+      - name: Run live integration tests (PostgreSQL + Redis + BullMQ)
+        run: bash scripts/test.sh integration
+
+      - name: Run bounded concurrency stress tests
+        run: bash scripts/test.sh stress

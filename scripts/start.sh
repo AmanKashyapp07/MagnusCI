@@ -2,7 +2,7 @@
 # MagnusCI localhost interview launcher.
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKEND_DIR="${ROOT_DIR}/backend"
 FRONTEND_DIR="${ROOT_DIR}/frontend"
 
@@ -19,10 +19,10 @@ case "${1:-}" in
     ;;
   help|--help|-h)
     echo 'MagnusCI localhost interview demo'
-    echo './start.sh                 Start API, worker and Vite on loopback'
-    echo './start.sh demo [--fail]   Queue the local four-stage pipeline'
-    echo './start.sh trigger         Send a signed webhook to the local API'
-    echo './start.sh test            Run service-free regression checks'
+    echo './scripts/start.sh                 Start API, worker and Vite on loopback'
+    echo './scripts/start.sh demo [--fail]   Queue the local four-stage pipeline'
+    echo './scripts/start.sh trigger         Send a signed webhook to the local API'
+    echo './scripts/start.sh test            Run service-free regression checks'
     exit 0
     ;;
   '') ;;

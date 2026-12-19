@@ -26,6 +26,7 @@ export default function DashboardPage({ token, user, fetchWithAuth, handleLogout
   const {
     dbStatus,
     dbTime,
+    demoLight,
     repos,
     builds,
     repoName,
@@ -52,6 +53,7 @@ export default function DashboardPage({ token, user, fetchWithAuth, handleLogout
   } = useBuildLogs(token, fetchWithAuth, fetchBuilds, builds);
 
   const [selectedRepo, setSelectedRepo] = useState(null);
+  const [showConnectForm, setShowConnectForm] = useState(false);
   
   // Theme Toggle State
   const [isDarkMode, setIsDarkMode] = useState(() => {
@@ -112,7 +114,7 @@ export default function DashboardPage({ token, user, fetchWithAuth, handleLogout
       <div className="fixed bottom-[-20%] left-[-10%] w-[50%] h-[50%] bg-[var(--border-subtle)] blur-[150px] rounded-full pointer-events-none opacity-30" />
 
       {/* Navigation Bar */}
-      <Header user={user} dbStatus={dbStatus} handleLogout={handleLogout} isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} />
+      <Header user={user} dbStatus={dbStatus} demoLight={demoLight} handleLogout={handleLogout} isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} />
 
       {/* Main Workspace Dashboard */}
       <main className="max-w-7xl mx-auto w-full px-6 py-8 min-h-[calc(100vh-4rem)] flex flex-col relative z-10">
@@ -126,17 +128,6 @@ export default function DashboardPage({ token, user, fetchWithAuth, handleLogout
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 flex-1">
           {/* Left Column: Repository Connections & Management */}
           <section className="lg:col-span-7 flex flex-col gap-6">
-            <ConnectRepoCard
-              repoName={repoName}
-              setRepoName={setRepoName}
-              repoUrl={repoUrl}
-              setRepoUrl={setRepoUrl}
-              error={error}
-              message={message}
-              isLoading={isLoading}
-              handleRegisterRepo={handleRegisterRepo}
-            />
-
             <RepoList
               repos={repos}
               selectedRepo={selectedRepo}
@@ -144,6 +135,27 @@ export default function DashboardPage({ token, user, fetchWithAuth, handleLogout
               onDeleteRepo={handleDeleteRepoPrompt}
               onTriggerBuild={handleTriggerBuild}
             />
+
+            {demoLight && !showConnectForm ? (
+              <button
+                type="button"
+                onClick={() => setShowConnectForm(true)}
+                className="self-start text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] px-4 py-2 rounded-lg transition-colors cursor-pointer"
+              >
+                + Connect Additional Repository
+              </button>
+            ) : (
+              <ConnectRepoCard
+                repoName={repoName}
+                setRepoName={setRepoName}
+                repoUrl={repoUrl}
+                setRepoUrl={setRepoUrl}
+                error={error}
+                message={message}
+                isLoading={isLoading}
+                handleRegisterRepo={handleRegisterRepo}
+              />
+            )}
           </section>
 
           {/* Right Column: Build Executions & Log Streams */}
@@ -161,7 +173,7 @@ export default function DashboardPage({ token, user, fetchWithAuth, handleLogout
       </main>
 
       {/* System Footer */}
-      <Footer repos={repos} builds={builds} dbStatus={dbStatus} dbTime={dbTime} />
+      <Footer repos={repos} builds={builds} dbStatus={dbStatus} dbTime={dbTime} demoLight={demoLight} />
 
       {/* Log Terminal Modal */}
       <BuildModal
@@ -174,6 +186,7 @@ export default function DashboardPage({ token, user, fetchWithAuth, handleLogout
         copied={copied}
         getStatusBadgeClass={getStatusBadgeClass}
         getArtifactUrl={getArtifactUrl}
+        demoLight={demoLight}
       />
 
       {/* Toast Notification Overlay */}

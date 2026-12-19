@@ -19,6 +19,7 @@
 
 const crypto = require('crypto');
 const { performance } = require('perf_hooks');
+require('./config');
 const config = require('../backend/src/config/env');
 const verifyGithubSignature = require('../backend/src/middleware/webhookSignature');
 const { calcStats, saveResultsJson, saveResultsCsv, printStatsTable } = require('./utils');

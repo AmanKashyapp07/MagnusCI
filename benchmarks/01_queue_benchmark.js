@@ -20,12 +20,10 @@ const { Queue, Worker } = require('bullmq');
 const Redis = require('ioredis');
 const assert = require('assert');
 const { performance } = require('perf_hooks');
+const benchConfig = require('./config');
 const { calcStats, saveResultsJson, saveResultsCsv, printStatsTable } = require('./utils');
 
-const REDIS_CONFIG = {
-  host: process.env.REDIS_HOST || '127.0.0.1',
-  port: parseInt(process.env.REDIS_PORT || '6379', 10)
-};
+const REDIS_CONFIG = benchConfig.redis;
 
 async function executeSingleQueueTrial(workloadSize, concurrency, mockJobWorkMs, trialIndex) {
   const queueName = `bench-queue-${workloadSize}-c${concurrency}-t${trialIndex}-${Date.now()}`;

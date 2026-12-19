@@ -226,3 +226,103 @@ for (const fails of [false, true]) {
     }
   });
 }
+
+test('DEMO_LIGHT defaults to safe local flags and can be disabled explicitly', () => {
+  const defaultCfg = load('config/env.js', { dotenv: { config() {} } }, { process: { env: {} } });
+  assert.equal(defaultCfg.DEMO_LIGHT, true);
+  assert.equal(defaultCfg.ENABLE_DOCKER, true);
+  assert.equal(defaultCfg.ENABLE_CACHE, false);
+  assert.equal(defaultCfg.ENABLE_GITHUB_OAUTH, false);
+  assert.equal(defaultCfg.ENABLE_CONTAINER_TELEMETRY, false);
+
+  const fullCfg = load('config/env.js', { dotenv: { config() {} } }, {
+    process: { env: { DEMO_LIGHT: 'false' } },
+  });
+  assert.equal(fullCfg.DEMO_LIGHT, false);
+  assert.equal(fullCfg.ENABLE_DOCKER, true);
+  assert.equal(fullCfg.ENABLE_CACHE, true);
+  assert.equal(fullCfg.ENABLE_GITHUB_OAUTH, true);
+  assert.equal(fullCfg.ENABLE_CONTAINER_TELEMETRY, true);
+});
+
+test('worker runs stages in local sandbox when ENABLE_DOCKER=false and skips cache in DEMO_LIGHT', async () => {
+  const workspace = await createDemoWorkspace();
+  const queries = [];
+  let processor;
+  class Worker {
+    constructor(_name, callback) { processor = callback; }
+    on() {}
+  }
+  class Redis {
+    on() {}
+    publish() { return Promise.resolve(1); }
+  }
+  class Docker {
+    ping() { throw new Error('Docker must not be probed in DEMO_LIGHT mode'); }
+    createContainer() { throw new Error('Docker must not be called in DEMO_LIGHT mode'); }
+  }
+  const helpers = {
+    styles: {}, logWorker() {}, logEngine: s => s, logSuccess() {}, logError() {},
+    saveLogs: async () => {}, detectProjectContext: async () => ({ language: 'custom', imageName: 'alpine:latest', runCommand: '' }),
+    harvestArtifacts: async () => [],
+  };
+  load('worker.js', {
+    bullmq: { Worker }, ioredis: Redis, dockerode: Docker,
+    'simple-git': () => { throw new Error('Demo must not clone'); },
+    './config/env': {
+      REDIS_HOST: '127.0.0.1', REDIS_PORT: 6379,
+      DEMO_LIGHT: true, ENABLE_DOCKER: false, ENABLE_CACHE: false, ENABLE_CONTAINER_TELEMETRY: false,
+    },
+    './db': { query: async (sql, args) => { queries.push([sql, args]); return { rows: [] }; } },
+    './utils/cache': {
+      restoreCache: async () => { throw new Error('Cache must not run in DEMO_LIGHT mode'); },
+      saveCache: async () => { throw new Error('Cache must not run in DEMO_LIGHT mode'); },
+    },
+    './utils/workerHelpers': helpers,
+    './services/previewService': { createPreview: async () => {} },
+  });
+  try {
+    await processor({ data: { buildId: 12, repositoryId: 7, overrideWorkspacePath: workspace,
+      githubUrl: 'https://github.com/local/magnus-ci-demo', commitHash: 'demo', branchName: 'main' } });
+    assert.ok(queries.some(([sql]) => sql.includes("status = 'SUCCESS'")));
+    assert.equal(fs.existsSync(workspace), false);
+  } finally {
+    await fsp.rm(workspace, { recursive: true, force: true });
+  }
+});
+
+test('DEMO_LIGHT blocks GitHub OAuth even when credentials are present', () => {
+  const controller = load('controllers/authController.js', {
+    '../config/env': {
+      DEMO_LIGHT: true, ENABLE_GITHUB_OAUTH: false,
+      GITHUB_CLIENT_ID: 'id', GITHUB_CLIENT_SECRET: 'secret', JWT_SECRET: 'jwt',
+    },
+    '../utils/logger': { error() {} },
+    '../services/userService': {},
+  });
+  let statusCode, body;
+  controller.initiateGithubLogin({}, {
+    status(code) { statusCode = code; return this; },
+    json(payload) { body = payload; },
+  });
+  assert.equal(statusCode, 503);
+  assert.match(body.error, /DEMO_LIGHT/);
+});
+
+test('health endpoint exposes demoLight and feature flags', async () => {
+  const controller = load('controllers/healthController.js', {
+    '../repositories/healthRepository': { getDatabaseTime: async () => '2026-01-01T00:00:00Z' },
+    '../config/env': {
+      DEMO_LIGHT: true, ENABLE_DOCKER: false, ENABLE_CACHE: false,
+      ENABLE_GITHUB_OAUTH: false, ENABLE_CONTAINER_TELEMETRY: false,
+    },
+  });
+  let payload;
+  await controller.getHealth({}, { json(data) { payload = data; } });
+  assert.equal(payload.status, 'healthy');
+  assert.equal(payload.demoLight, true);
+  assert.equal(payload.features.docker, false);
+  assert.equal(payload.features.cache, false);
+  assert.equal(payload.features.githubOAuth, false);
+  assert.equal(payload.features.containerTelemetry, false);
+});
