@@ -1,0 +1,4 @@
+Strategy,Trials,MedianMs,MeanMs,MinMs,MaxMs,DbWritesPerBuild
+A. Baseline (No Logging),3,0.014,0.014,0.013,0.016,0
+B. Buffered + Redis Pub/Sub + Flush,3,4.045,4.991,3.946,6.983,1
+C. Sync Per-Chunk Postgres Upsert,3,121.015,131.956,120.041,154.811,200

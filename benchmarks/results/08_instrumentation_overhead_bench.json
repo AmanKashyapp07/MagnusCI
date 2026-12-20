@@ -1,0 +1,83 @@
+{
+  "schemaVersion": "2.0",
+  "benchmark": "08_instrumentation_overhead_bench",
+  "metadata": {
+    "gitCommit": "066432631317a582cd76e7ce179d53a35235b3be",
+    "gitWorkingTreeClean": false,
+    "timestamp": "2026-12-20T07:54:34.798Z",
+    "os": "Darwin 27.2.0 (darwin)",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpuCores": 10,
+    "totalMemoryGB": 16,
+    "nodeVersion": "v20.20.0",
+    "redisVersion": "8.8.0",
+    "postgresVersion": "14.20",
+    "dockerVersion": "29.9.3"
+  },
+  "configSnapshot": {
+    "demoLight": true,
+    "enableDocker": true,
+    "redis": "127.0.0.1:6379",
+    "postgres": "127.0.0.1:5432/ci_cd_engine",
+    "dockerImage": "alpine:latest"
+  },
+  "results": {
+    "workload": {
+      "concurrentBuilds": 5,
+      "chunksPerBuild": 200,
+      "chunkSizeBytes": 1024,
+      "totalChunksPerTrial": 1000,
+      "trials": 3
+    },
+    "strategies": {
+      "baseline": {
+        "count": 3,
+        "min": 0.013,
+        "max": 0.016,
+        "mean": 0.014,
+        "median": 0.014,
+        "p90": null,
+        "p95": null,
+        "p99": null,
+        "stdDev": 0.001,
+        "reliableMedian": false,
+        "reliableP95": false,
+        "reliableP99": false
+      },
+      "bufferedPubSubAndThrottledFlush": {
+        "count": 3,
+        "min": 3.946,
+        "max": 6.983,
+        "mean": 4.991,
+        "median": 4.045,
+        "p90": null,
+        "p95": null,
+        "p99": null,
+        "stdDev": 1.409,
+        "reliableMedian": false,
+        "reliableP95": false,
+        "reliableP99": false
+      },
+      "syncPerChunkPostgres": {
+        "count": 3,
+        "min": 120.041,
+        "max": 154.811,
+        "mean": 131.956,
+        "median": 121.015,
+        "p90": null,
+        "p95": null,
+        "p99": null,
+        "stdDev": 16.166,
+        "reliableMedian": false,
+        "reliableP95": false,
+        "reliableP99": false
+      }
+    },
+    "speedupBufferedVsSyncPg": 29.92,
+    "dbWritesPerBuild": {
+      "buffered": 1,
+      "syncPerChunk": 200
+    }
+  }
+}
