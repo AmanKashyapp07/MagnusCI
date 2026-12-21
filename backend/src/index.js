@@ -117,6 +117,7 @@ const server = app.listen(config.PORT, config.HOST, () => {
 // Local worker-to-gateway log/status bridge; one gateway process.
 const { Server } = require('socket.io');
 const { createClient } = require('redis');
+const { attachRealtimeBridge } = require('./services/realtimeBridge');
 
 const io = new Server(server, {
   cors: { origin: allowLocalOrigin }
@@ -125,62 +126,7 @@ const io = new Server(server, {
 const logBridgeClient = createClient({ url: `redis://${config.REDIS_HOST}:${config.REDIS_PORT}` });
 logBridgeClient.on('error', err => logger.error('Local Redis log bridge error:', err));
 
-logBridgeClient.connect().then(() => {
-  // Subscribe to the channel the worker publishes live log chunks on
-  logBridgeClient.subscribe('magnus:build-log', (message) => {
-    try {
-      const data = JSON.parse(message);
-      if (data && data.buildId) {
-        io.to(`build-${data.buildId}`).emit('build-log', data);
-      }
-    } catch (e) {
-      // Malformed message — ignore
-    }
-  });
-
-  // Forward worker status updates; the UI also keeps a polling fallback.
-  logBridgeClient.subscribe('magnus:build-status', (message) => {
-    try {
-      const data = JSON.parse(message);
-      if (data && data.buildId) {
-        io.to(`build-${data.buildId}`).emit('build-status', data);
-        // Also broadcast globally so the build list refreshes
-        io.emit('build-status', data);
-      }
-    } catch (e) {
-      // Malformed message — ignore
-    }
-  });
-
-  logger.info('✅ Redis build-log and build-status bridge subscriptions active');
-}).catch(err => {
-  logger.error('Failed to initialize local Redis log bridge:', err);
-});
-
-// Socket.io Room Lifecycle for Real-Time Streaming
-io.on('connection', (socket) => {
-  logger.info(`WebSocket client connected: ${socket.id}`);
-
-  socket.on('join-build', (buildId) => {
-    if (buildId) {
-      const room = `build-${buildId}`;
-      socket.join(room);
-      logger.info(`Socket ${socket.id} joined room ${room}`);
-    }
-  });
-
-  socket.on('leave-build', (buildId) => {
-    if (buildId) {
-      const room = `build-${buildId}`;
-      socket.leave(room);
-      logger.info(`Socket ${socket.id} left room ${room}`);
-    }
-  });
-
-  socket.on('disconnect', () => {
-    logger.info(`WebSocket client disconnected: ${socket.id}`);
-  });
-});
+attachRealtimeBridge({ io, logBridgeClient, config, logger });
 
 // Expose io instance to Express app
 app.set('io', io);

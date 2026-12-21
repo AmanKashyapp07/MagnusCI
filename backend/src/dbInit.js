@@ -48,14 +48,17 @@ async function initDB() {
         id SERIAL PRIMARY KEY,
         repository_id INT REFERENCES repositories(id) ON DELETE SET NULL,
         event_type VARCHAR(100) NOT NULL,
+        delivery_id VARCHAR(128),
         payload JSONB NOT NULL,
         received_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
+    ALTER TABLE webhook_events ADD COLUMN IF NOT EXISTS delivery_id VARCHAR(128);
 
     CREATE INDEX IF NOT EXISTS idx_builds_repository_id ON builds(repository_id);
     CREATE INDEX IF NOT EXISTS idx_builds_status ON builds(status);
     CREATE INDEX IF NOT EXISTS idx_build_logs_build_id ON build_logs(build_id);
     CREATE INDEX IF NOT EXISTS idx_webhook_repository_id ON webhook_events(repository_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_webhook_delivery_id ON webhook_events(delivery_id) WHERE delivery_id IS NOT NULL;
   `;
 
   try {
