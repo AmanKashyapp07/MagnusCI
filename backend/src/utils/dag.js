@@ -107,11 +107,12 @@ function hasCycle(stages) {
   return false;
 }
 
-////////////////////////////////////////////////////////////////////////////////
-// Function: executeDAG
-// Purpose: Executes topological stages concurrently based on readiness and optional concurrency limit.
-////////////////////////////////////////////////////////////////////////////////
-async function executeDAG(stages, runStageFn, maxConcurrency = Infinity) {
+/**
+ * Executes topological stages concurrently via an O(V + E) in-degree readiness queue
+ * and optional bounded concurrency. Independent branches continue after sibling failures
+ * unless `options.cancelOnFailure` is true (in which case an AbortSignal cancels active work).
+ */
+async function executeDAG(stages, runStageFn, maxConcurrency = Infinity, options = {}) {
   if (!stages || typeof stages !== 'object') {
     return {};
   }
@@ -128,66 +129,70 @@ async function executeDAG(stages, runStageFn, maxConcurrency = Infinity) {
     limit = Math.floor(maxConcurrency);
   }
 
+  const stageNames = Object.keys(stages);
   const states = {};
-  for (const stage of Object.keys(stages)) {
+  const inDegree = {};
+  const dependents = {};
+
+  for (const stage of stageNames) {
     states[stage] = 'PENDING';
+    inDegree[stage] = 0;
+    dependents[stage] = [];
   }
 
-  const activePromises = {};
-
-  while (true) {
-    const runningStages = Object.keys(states).filter(s => states[s] === 'RUNNING');
-    const pendingStages = Object.keys(states).filter(s => states[s] === 'PENDING');
-
-    if (runningStages.length === 0 && pendingStages.length === 0) {
-      break;
-    }
-
-    // If currently running stages meet or exceed capacity limit, wait for at least one to complete
-    if (runningStages.length >= limit) {
-      const activeList = Object.values(activePromises);
-      if (activeList.length > 0) {
-        await Promise.race(activeList);
+  for (const stage of stageNames) {
+    const needs = stages[stage]?.needs || [];
+    const deps = Array.isArray(needs) ? needs : [needs];
+    for (const dep of deps) {
+      if (states[dep] !== undefined) {
+        inDegree[stage]++;
+        dependents[dep].push(stage);
       }
-      continue;
     }
+  }
 
-    // Identify ready stages (pending stages whose dependencies are all SUCCESS)
-    const readyStages = pendingStages.filter(stage => {
-      const needs = stages[stage]?.needs || [];
-      const dependencies = Array.isArray(needs) ? needs : [needs];
-      return dependencies.every(dep => states[dep] === 'SUCCESS');
-    });
+  const readyQueue = stageNames.filter((s) => inDegree[s] === 0);
+  const activePromises = new Map();
+  const abortController = new AbortController();
+  const cancelOnFailure = Boolean(options?.cancelOnFailure);
+  let aborted = false;
 
-    if (readyStages.length === 0 && runningStages.length > 0) {
-      const activeList = Object.values(activePromises);
-      if (activeList.length > 0) {
-        await Promise.race(activeList);
-      }
-      continue;
-    }
-
-    if (readyStages.length === 0 && runningStages.length === 0 && pendingStages.length > 0) {
-      break;
-    }
-
-    // Determine how many ready stages can be launched without exceeding limit
-    const availableCapacity = limit - runningStages.length;
-    const stagesToLaunch = readyStages.slice(0, availableCapacity);
-
-    // Launch ready stages within available capacity
-    for (const stage of stagesToLaunch) {
+  while (readyQueue.length > 0 || activePromises.size > 0) {
+    while (!aborted && readyQueue.length > 0 && activePromises.size < limit) {
+      const stage = readyQueue.shift();
       states[stage] = 'RUNNING';
-      activePromises[stage] = (async () => {
+      const p = (async () => {
         try {
-          const success = await runStageFn(stage, stages[stage]);
+          const success = await runStageFn(stage, stages[stage], abortController.signal);
           states[stage] = success ? 'SUCCESS' : 'FAILED';
-        } catch (err) {
+          if (success) {
+            for (const child of dependents[stage]) {
+              inDegree[child]--;
+              if (inDegree[child] === 0 && states[child] === 'PENDING') {
+                readyQueue.push(child);
+              }
+            }
+          } else if (cancelOnFailure) {
+            aborted = true;
+            abortController.abort();
+          }
+        } catch {
           states[stage] = 'FAILED';
+          if (cancelOnFailure) {
+            aborted = true;
+            abortController.abort();
+          }
         } finally {
-          delete activePromises[stage];
+          activePromises.delete(stage);
         }
       })();
+      activePromises.set(stage, p);
+    }
+
+    if (activePromises.size > 0) {
+      await Promise.race(activePromises.values());
+    } else if (aborted || readyQueue.length === 0) {
+      break;
     }
   }
 

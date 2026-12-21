@@ -2,10 +2,12 @@ const buildQueue = require('../queue');
 const repoService = require('../services/repoService');
 const webhookRepository = require('../repositories/webhookRepository');
 const { createDemoWorkspace } = require('../services/demoWorkspace');
+const { dispatchBuild } = require('../services/buildDispatchService');
 
 class WebhooksController {
   async handleGithubWebhook(req, res, next) {
     const eventType = req.headers['x-github-event'];
+    const deliveryId = req.headers['x-github-delivery'] ? String(req.headers['x-github-delivery']) : null;
     const payload = req.body;
 
     if (eventType !== 'push') {
@@ -20,50 +22,43 @@ class WebhooksController {
         return res.status(400).json({ error: 'Missing repository information in payload' });
       }
 
+      if (deliveryId && typeof webhookRepository.hasDeliveryId === 'function') {
+        const alreadyProcessed = await webhookRepository.hasDeliveryId(deliveryId);
+        if (alreadyProcessed) {
+          return res.status(200).json({ message: 'Duplicate webhook delivery ignored', deduplicated: true });
+        }
+      }
+
       const repoName = repository.name;
       const owner = repository.owner?.login || repository.owner?.name || 'user';
       const normalizedUrl = repoService.normalizeUrl(repository.clone_url);
 
-      let repoId;
-      const existingRepoId = await webhookRepository.findRepositoryIdByGithubUrl(normalizedUrl);
-
-      if (existingRepoId) {
-        repoId = existingRepoId;
-      } else {
+      let repoId = await webhookRepository.findRepositoryIdByGithubUrl(normalizedUrl);
+      if (!repoId) {
         const repositoryRecord = await webhookRepository.createRepository(repoName, normalizedUrl);
         repoId = repositoryRecord.id;
       }
 
-      await webhookRepository.createWebhookEvent(repoId, eventType, payload);
+      await webhookRepository.createWebhookEvent(repoId, eventType, payload, deliveryId);
 
-      const build = await webhookRepository.createPendingBuild(repoId, commitHash);
-
-      const buildId = build.id;
-      const branchName = (payload.ref && payload.ref.startsWith('refs/heads/'))
-        ? payload.ref.replace('refs/heads/', '')
-        : 'main';
-
-      const overrideWorkspacePath = normalizedUrl === 'https://github.com/local/magnus-ci-demo'
-        ? await createDemoWorkspace()
-        : undefined;
-
-      await buildQueue.add('run-build', {
-        buildId,
-        repoId,
+      const { buildId } = await dispatchBuild({
         repositoryId: repoId,
-        repoUrl: normalizedUrl,
         githubUrl: normalizedUrl,
         commitHash,
-        branchName,
+        branchName: (payload.ref && payload.ref.startsWith('refs/heads/'))
+          ? payload.ref.replace('refs/heads/', '')
+          : 'main',
         repoName,
         owner,
-        overrideWorkspacePath
+        buildQueue,
+        webhookRepository,
+        createDemoWorkspace,
       });
 
       res.status(202).json({
         message: 'Build triggered successfully',
         buildId,
-        status: 'PENDING'
+        status: 'PENDING',
       });
     } catch (error) {
       next(error);

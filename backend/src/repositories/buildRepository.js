@@ -55,9 +55,28 @@ class BuildRepository {
 
   async updateStatus(buildId, status) {
     await pool.query(
-      "UPDATE builds SET status = $1, started_at = CASE WHEN $1 = 'RUNNING' THEN NOW() ELSE started_at END, completed_at = CASE WHEN $1 IN ('SUCCESS', 'FAILED') THEN NOW() ELSE completed_at END WHERE id = $2",
+      "UPDATE builds SET status = $1, started_at = CASE WHEN $1 = 'RUNNING' THEN NOW() ELSE started_at END, finished_at = CASE WHEN $1 IN ('SUCCESS', 'FAILED') THEN NOW() ELSE finished_at END, completed_at = CASE WHEN $1 IN ('SUCCESS', 'FAILED') THEN NOW() ELSE completed_at END WHERE id = $2",
       [status, buildId]
     );
+  }
+
+  /**
+   * Atomically transitions a PENDING build to RUNNING to block duplicate stalled redeliveries.
+   * Returns true if claimed (or when mock DB omits rowCount), false if already claimed/terminal.
+   */
+  async claimPendingBuild(buildId) {
+    const res = await pool.query(
+      "UPDATE builds SET status = 'RUNNING', started_at = NOW() WHERE id = $1 AND status = 'PENDING' RETURNING id",
+      [buildId]
+    );
+    if (res && typeof res.rowCount === 'number') {
+      return res.rowCount > 0;
+    }
+    return true;
+  }
+
+  async saveArtifacts(buildId, artifacts) {
+    await pool.query('UPDATE builds SET artifacts = $1 WHERE id = $2', [JSON.stringify(artifacts), buildId]);
   }
 }
 

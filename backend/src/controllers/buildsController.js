@@ -4,6 +4,7 @@ const webhookRepository = require('../repositories/webhookRepository');
 const repositoryRepository = require('../repositories/repositoryRepository');
 const repoService = require('../services/repoService');
 const { createDemoWorkspace } = require('../services/demoWorkspace');
+const { dispatchBuild } = require('../services/buildDispatchService');
 
 class BuildsController {
   async getBuilds(req, res, next) {
@@ -42,37 +43,29 @@ class BuildsController {
         return res.status(404).json({ error: 'Repository not found or unauthorized' });
       }
 
-      const build = await webhookRepository.createPendingBuild(repository.id, commitHash);
       const parsed = repoService.parseRepoUrl(repository.github_url);
       const owner = parsed ? parsed.owner : 'user';
-      const repoName = repository.name;
 
-      // The seeded demo runs from local files and never clones its placeholder URL.
-      const overrideWorkspacePath = repository.github_url === 'https://github.com/local/magnus-ci-demo'
-        ? await createDemoWorkspace()
-        : undefined;
-
-      await buildQueue.add('run-build', {
-        buildId: build.id,
-        repoId: repository.id,
+      const { buildId } = await dispatchBuild({
         repositoryId: repository.id,
-        repoUrl: repository.github_url,
         githubUrl: repository.github_url,
         commitHash,
         branchName,
-        repoName,
+        repoName: repository.name,
         owner,
-        overrideWorkspacePath
+        buildQueue,
+        webhookRepository,
+        createDemoWorkspace,
       });
 
       const io = req.app.get('io');
       if (io) {
-        io.emit('build-status', { buildId: build.id, status: 'PENDING' });
+        (io.to ? io.to(`user-${req.user.id}`) : io).emit('build-status', { buildId, status: 'PENDING' });
       }
 
       res.status(201).json({
         message: 'Pipeline build triggered successfully',
-        buildId: build.id,
+        buildId,
         status: 'PENDING'
       });
     } catch (error) {

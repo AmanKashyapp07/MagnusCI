@@ -48,9 +48,10 @@ export function useBuildLogs(token, fetchWithAuth, fetchBuilds, builds) {
     // 1. Initial snapshot fetch
     const fetchTask = setTimeout(() => fetchLogs(selectedBuildId), 0);
 
-    // 2. Real-time Duplex WebSocket stream connection
+    // 2. Real-time Duplex WebSocket stream connection (authenticated with JWT)
     const socket = io({
       path: '/socket.io',
+      auth: { token },
       transports: ['websocket', 'polling'],
       reconnectionAttempts: 5
     });
@@ -89,7 +90,7 @@ export function useBuildLogs(token, fetchWithAuth, fetchBuilds, builds) {
       socket.disconnect();
       if (interval) clearInterval(interval);
     };
-  }, [selectedBuildId, selectedBuildStatus, fetchLogs, fetchBuilds]);
+  }, [selectedBuildId, selectedBuildStatus, token, fetchLogs, fetchBuilds]);
 
   useEffect(() => {
     if (selectedBuild) {
