@@ -12,7 +12,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14+-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Docker-dockerode-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 
-[View Repository](https://github.com/AmanKashyapp07/MagnusCI) · [Performance Benchmarks](benchmarks/BENCHMARK_REPORT.md) · [Interview Demo Guide](INTERVIEW-DEMO.md)
+[View Repository](https://github.com/AmanKashyapp07/CI-CD-Engine) · [Performance Benchmarks](benchmarks/BENCHMARK_REPORT.md) · [Interview Demo Guide](INTERVIEW-DEMO.md)
 
 </div>
 
@@ -377,7 +377,7 @@ MagnusCI includes a 7-component benchmark suite measuring application-level timi
 | **Build Queue** | Worker Throughput (N=500 jobs) | 159.75 jobs/s (Concurrency=1) | **1,363.47 jobs/s** (Concurrency=8) | **+753.5% throughput** (8.54×) | BullMQ Redis Streams multi-trial consumer scaling |
 | **Build Queue** | Queue Waiting Time (N=500 jobs) | 1,529.76 ms median | **137.86 ms** median (p95: 285.22 ms) | **91.0% wait reduction** | Multicore Redis concurrency scaling |
 | **DAG Scheduler** | Zero-Work Overhead (100 stages) | 0.768 ms (100 linear stages) | **0.035 ms** median (100 independent) | **35 µs** dispatch overhead | Event-driven dynamic readiness frontier |
-| **DAG Scheduler** | Readiness Frontier vs. Kahn (30 runs) | 122.30 ms (Kahn level barrier) | **101.22 ms** (Dynamic frontier) | **17.3% latency reduction** | Heterogeneous execution without barrier stalls |
+| **DAG Scheduler** | Readiness Frontier vs. Kahn (30 runs) | 122.46 ms (Kahn level barrier) | **101.23 ms** (Dynamic frontier) | **17.3% latency reduction** | Heterogeneous execution without barrier stalls |
 | **Parallel Pipeline** | 4-Stage Independent Pipeline | 800.00 ms (Sequential baseline) | **201.35 ms** (Parallel execution) | **3.97× speedup** (~theoretical 4.0×) | Concurrent stage dispatch with bind-mount isolation |
 | **Parallel Pipeline** | 5-Stage Diamond DAG (1→3→1) | 1,000.00 ms (Sequential baseline) | **603.68 ms** (Parallel execution) | **1.66× speedup** (~theoretical 1.67×) | Dynamic fan-out/fan-in resolution |
 | **Parallel Pipeline** | Branch Failure Speedup (4 executed) | 700.00 ms (Sequential baseline) | **603.71 ms** (Parallel execution) | **1.16× speedup** | Sibling branch completes; downstream blocked |
@@ -438,6 +438,6 @@ This project is licensed under the MIT License.
 <div align="center">
 
 Built and maintained by **Aman Kashyap**  
-[GitHub Profile](https://github.com/AmanKashyapp07) · [Report an Issue](https://github.com/AmanKashyapp07/MagnusCI/issues)
+[GitHub Profile](https://github.com/AmanKashyapp07) · [Report an Issue](https://github.com/AmanKashyapp07/CI-CD-Engine/issues)
 
 </div>
