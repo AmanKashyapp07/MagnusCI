@@ -9,7 +9,7 @@ if [[ "${2:-}" == "--coverage" || "${COVERAGE:-false}" == "true" ]]; then
   COVERAGE_FLAG="--experimental-test-coverage"
 fi
 
-PLAYWRIGHT_PY="${PLAYWRIGHT_PYTHON:-/opt/homebrew/Caskroom/miniconda/base/envs/sem5/bin/python}"
+PLAYWRIGHT_PY="${PLAYWRIGHT_PYTHON:-python3}"
 if ! command -v "$PLAYWRIGHT_PY" >/dev/null 2>&1; then
   PLAYWRIGHT_PY="python3"
 fi
@@ -42,6 +42,43 @@ run_e2e() {
   E2E_SUITE="${e2e_suite}" "${PLAYWRIGHT_PY}" "${ROOT_DIR}/testing/e2e/test_e2e_suite.py"
 }
 
+run_full() {
+  local test_port="${E2E_PORT:-5098}"
+  export E2E_BASE_URL="http://127.0.0.1:${test_port}"
+  COVERAGE_FLAG="--experimental-test-coverage"
+  REQUIRE_INFRA="true"
+
+  local gateway_pid=""
+  cleanup_gateway() {
+    trap - EXIT INT TERM
+    if [[ -n "$gateway_pid" ]]; then
+      kill "$gateway_pid" 2>/dev/null || true
+      wait "$gateway_pid" 2>/dev/null || true
+    fi
+  }
+  trap cleanup_gateway EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+
+  run_unit
+  run_frontend
+  run_integration
+  run_stress
+
+  PORT="${test_port}" node "${ROOT_DIR}/backend/src/index.js" >/tmp/magnus-e2e-gateway.log 2>&1 &
+  gateway_pid="$!"
+  for _ in $(seq 1 30); do
+    if curl -fsS "${E2E_BASE_URL}/api/health" >/dev/null 2>&1; then
+      break
+    fi
+    sleep 0.3
+  done
+  curl -fsS "${E2E_BASE_URL}/api/health" >/dev/null
+
+  run_e2e "all"
+  echo "=== ALL AUTOMATED SUITES (UNIT + FRONTEND + INTEG + STRESS + E2E) PASSED ==="
+}
+
 case "$SUITE" in
   unit) run_unit ;;
   frontend) run_frontend ;;
@@ -51,6 +88,7 @@ case "$SUITE" in
   e2e:smoke) run_e2e "smoke" ;;
   e2e:functional) run_e2e "functional" ;;
   e2e:perf) run_e2e "perf" ;;
+  full) run_full ;;
   all)
     run_unit
     run_frontend
@@ -58,7 +96,7 @@ case "$SUITE" in
     run_stress
     ;;
   *)
-    echo "Usage: bash scripts/test.sh [unit|frontend|integration|stress|e2e|e2e:smoke|e2e:functional|e2e:perf|all] [--coverage]" >&2
+    echo "Usage: bash scripts/test.sh [unit|frontend|integration|stress|e2e|e2e:smoke|e2e:functional|e2e:perf|all|full] [--coverage]" >&2
     exit 1
     ;;
 esac

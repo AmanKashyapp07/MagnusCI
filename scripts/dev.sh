@@ -19,10 +19,10 @@ case "${1:-}" in
     ;;
   help|--help|-h)
     echo 'MagnusCI localhost interview demo'
-    echo './scripts/start.sh                 Start API, worker and Vite on loopback'
-    echo './scripts/start.sh demo [--fail]   Queue the local four-stage pipeline'
-    echo './scripts/start.sh trigger         Send a signed webhook to the local API'
-    echo './scripts/start.sh test            Run service-free regression checks'
+    echo './scripts/dev.sh                 Start API, worker and Vite on loopback'
+    echo './scripts/dev.sh demo [--fail]   Queue the local four-stage pipeline'
+    echo './scripts/dev.sh trigger         Send a signed webhook to the local API'
+    echo './scripts/dev.sh test            Run service-free regression checks'
     exit 0
     ;;
   '') ;;
@@ -36,7 +36,9 @@ if [[ ! -f "${BACKEND_DIR}/.env" ]]; then
   echo 'Created backend/.env from the local template; check PostgreSQL credentials.'
 fi
 
-for task_port in 5001 5173; do
+API_PORT=$(grep -E '^PORT=' "${BACKEND_DIR}/.env" 2>/dev/null | tail -n1 | cut -d= -f2- || true)
+API_PORT="${API_PORT:-5001}"
+for task_port in "${API_PORT}" 5173; do
   if lsof -nP -iTCP:"${task_port}" -sTCP:LISTEN >/dev/null 2>&1; then
     echo "Port ${task_port} is in use. Stop that process before starting this demo." >&2
     exit 1

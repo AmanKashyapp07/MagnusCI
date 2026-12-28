@@ -97,8 +97,10 @@ node "${BACKEND_DIR}/scripts/local.js" init >/dev/null
 [[ -f "${ROOT_DIR}/demo/magnus-ci.json" ]] || fail "Missing demo/magnus-ci.json pipeline fixture"
 pass "PostgreSQL schema verified & demo user/repo (magnus-ci-demo) seeded"
 
-# 7. Docker (unless ENABLE_DOCKER=false)
-if [[ "${ENABLE_DOCKER:-true}" != "false" ]]; then
+# 7. Docker (unless ENABLE_DOCKER=false in env or backend/.env)
+ENV_DOCKER_VAL=$(grep -E '^ENABLE_DOCKER=' "${BACKEND_DIR}/.env" 2>/dev/null | tail -n1 | cut -d= -f2- || true)
+EFFECTIVE_ENABLE_DOCKER="${ENABLE_DOCKER:-${ENV_DOCKER_VAL:-true}}"
+if [[ "${EFFECTIVE_ENABLE_DOCKER}" != "false" ]]; then
   command -v docker >/dev/null 2>&1 || fail "Docker CLI not found (or set ENABLE_DOCKER=false)."
   docker info >/dev/null 2>&1 || fail "Docker daemon is not running (start Docker Desktop or set ENABLE_DOCKER=false)."
   pass "Docker daemon responsive"
@@ -117,5 +119,5 @@ echo "=================================="
 echo "Preflight passed. Ready for demo."
 
 if [[ "$START_STACK" == "true" ]]; then
-  exec bash "${ROOT_DIR}/scripts/start.sh"
+  exec bash "${ROOT_DIR}/scripts/dev.sh"
 fi
