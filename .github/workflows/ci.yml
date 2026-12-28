@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   test-pyramid:
@@ -46,13 +47,14 @@ jobs:
       GITHUB_WEBHOOK_SECRET: ci-webhook-secret
       DEMO_LIGHT: 'true'
       REQUIRE_INFRA: 'true'
+      NODE_PATH: ${{ github.workspace }}/backend/node_modules
 
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install backend & frontend dependencies
         run: |
