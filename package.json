@@ -11,6 +11,10 @@
     "demo:fail": "bash scripts/dev.sh demo --fail",
     "trigger": "bash scripts/dev.sh trigger",
     "test": "bash scripts/dev.sh test",
+    "test:api": "cd bruno && npx --yes @usebruno/cli run --env Local",
+    "test:load": "k6 run k6/webhook-burst.js",
+    "scan:secrets": "gitleaks detect --config .gitleaks.toml --source .",
+    "scan:trivy": "trivy fs --config trivy.yaml --skip-db-update .",
     "bench:all": "bash benchmarks/run_all_benchmarks.sh",
     "build:frontend": "npm --prefix frontend run build"
   }

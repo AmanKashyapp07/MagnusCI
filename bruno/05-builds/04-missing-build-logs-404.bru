@@ -1,0 +1,19 @@
+meta {
+  name: nonexistent build logs returns 404
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/builds/99999999/logs
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{demoToken}}
+}
+
+assert {
+  res.status: eq 404
+}

@@ -1,0 +1,24 @@
+meta {
+  name: health check verifies postgres and redis
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/health
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("reports healthy database and redis", function() {
+    const body = res.getBody();
+    expect(body.status).to.equal("healthy");
+    expect(body.database).to.equal("connected");
+    expect(body.redis).to.equal("connected");
+  });
+}

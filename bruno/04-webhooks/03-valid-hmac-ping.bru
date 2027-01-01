@@ -1,0 +1,39 @@
+meta {
+  name: webhook valid hmac ping event ignored cleanly
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/webhooks/github
+  body: text
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-GitHub-Event: ping
+  X-Hub-Signature-256: {{pingSig}}
+}
+
+body:text {
+  {"zen":"keep it simple"}
+}
+
+script:pre-request {
+  const CryptoJS = require('crypto-js');
+  const raw = '{"zen":"keep it simple"}';
+  const secret = bru.getEnvVar('webhookSecret');
+  const sig = 'sha256=' + CryptoJS.HmacSHA256(raw, secret).toString(CryptoJS.enc.Hex);
+  bru.setVar('pingSig', sig);
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("ignores non-push event cleanly", function() {
+    expect(res.getBody().message).to.include("Ignored event type: ping");
+  });
+}

@@ -1,0 +1,54 @@
+meta {
+  name: webhook valid hmac push triggers build
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/webhooks/github
+  body: text
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-GitHub-Event: push
+  X-GitHub-Delivery: {{deliveryId}}
+  X-Hub-Signature-256: {{pushSig}}
+}
+
+body:text {
+  {{pushBody}}
+}
+
+script:pre-request {
+  const CryptoJS = require('crypto-js');
+  const deliveryId = 'bruno-delivery-' + Date.now();
+  const raw = JSON.stringify({
+    ref: 'refs/heads/main',
+    after: 'bruno-' + Date.now(),
+    repository: {
+      name: 'magnus-ci-demo',
+      owner: { login: 'demo' },
+      clone_url: 'https://github.com/demo/magnus-ci-demo.git'
+    }
+  });
+  const secret = bru.getEnvVar('webhookSecret');
+  const sig = 'sha256=' + CryptoJS.HmacSHA256(raw, secret).toString(CryptoJS.enc.Hex);
+  bru.setVar('deliveryId', deliveryId);
+  bru.setVar('pushBody', raw);
+  bru.setVar('pushSig', sig);
+}
+
+assert {
+  res.status: eq 202
+}
+
+tests {
+  test("accepts signed push and enqueues build", function() {
+    const body = res.getBody();
+    expect(body.status).to.equal("PENDING");
+    expect(body).to.have.property("buildId");
+    bru.setVar("webhookBuildId", body.buildId);
+  });
+}

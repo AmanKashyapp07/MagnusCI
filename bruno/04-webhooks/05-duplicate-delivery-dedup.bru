@@ -1,0 +1,32 @@
+meta {
+  name: webhook duplicate delivery is deduplicated
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/webhooks/github
+  body: text
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-GitHub-Event: push
+  X-GitHub-Delivery: {{deliveryId}}
+  X-Hub-Signature-256: {{pushSig}}
+}
+
+body:text {
+  {{pushBody}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("deduplicates replayed delivery id", function() {
+    expect(res.getBody().deduplicated).to.equal(true);
+  });
+}

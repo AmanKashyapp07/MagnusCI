@@ -1,0 +1,19 @@
+meta {
+  name: delete temp repository
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/api/repositories/{{tempRepoId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{demoToken}}
+}
+
+assert {
+  res.status: eq 200
+}

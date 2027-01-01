@@ -1,0 +1,34 @@
+meta {
+  name: register temp repository
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/repositories
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{demoToken}}
+}
+
+body:json {
+  {
+    "name": "bruno-temp-repo",
+    "github_url": "https://github.com/bruno-test/bruno-temp-repo"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("creates repo and saves id", function() {
+    const body = res.getBody();
+    expect(body.name).to.equal("bruno-temp-repo");
+    bru.setVar("tempRepoId", body.id);
+  });
+}

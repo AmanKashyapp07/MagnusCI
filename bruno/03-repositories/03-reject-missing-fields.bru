@@ -1,0 +1,25 @@
+meta {
+  name: register repo missing fields returns 400
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/repositories
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{demoToken}}
+}
+
+body:json {
+  {
+    "name": "missing-url"
+  }
+}
+
+assert {
+  res.status: eq 400
+}

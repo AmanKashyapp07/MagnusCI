@@ -1,0 +1,29 @@
+meta {
+  name: list repositories
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/repositories
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{demoToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("returns array with seeded demo repo", function() {
+    const repos = res.getBody();
+    expect(repos).to.be.an("array");
+    expect(repos.length).to.be.at.least(1);
+    const demo = repos.find((r) => r.name === "magnus-ci-demo") || repos[0];
+    bru.setVar("demoRepoId", demo.id);
+  });
+}

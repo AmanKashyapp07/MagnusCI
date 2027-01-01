@@ -1,0 +1,31 @@
+meta {
+  name: webhook invalid hmac signature returns 401
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/webhooks/github
+  body: json
+  auth: none
+}
+
+headers {
+  X-GitHub-Event: push
+  X-Hub-Signature-256: sha256=0000000000000000000000000000000000000000000000000000000000000000
+}
+
+body:json {
+  {
+    "ref": "refs/heads/main",
+    "after": "abc123",
+    "repository": {
+      "name": "magnus-ci-demo",
+      "clone_url": "https://github.com/demo/magnus-ci-demo.git"
+    }
+  }
+}
+
+assert {
+  res.status: eq 401
+}

@@ -1,0 +1,30 @@
+meta {
+  name: webhook missing signature returns 401
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/webhooks/github
+  body: json
+  auth: none
+}
+
+headers {
+  X-GitHub-Event: push
+}
+
+body:json {
+  {
+    "ref": "refs/heads/main",
+    "after": "abc123",
+    "repository": {
+      "name": "magnus-ci-demo",
+      "clone_url": "https://github.com/demo/magnus-ci-demo.git"
+    }
+  }
+}
+
+assert {
+  res.status: eq 401
+}

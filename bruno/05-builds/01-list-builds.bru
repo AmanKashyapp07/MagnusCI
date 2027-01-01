@@ -1,0 +1,25 @@
+meta {
+  name: list builds
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/builds
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{demoToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("returns builds array", function() {
+    expect(res.getBody()).to.be.an("array");
+  });
+}

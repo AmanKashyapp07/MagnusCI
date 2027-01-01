@@ -1,0 +1,21 @@
+title = "MagnusCI Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allowlist example templates, test fixtures, and local dev defaults"
+paths = [
+  '''^\.env\.example$''',
+  '''^backend/\.env\.example$''',
+  '''^bruno/''',
+  '''^testing/''',
+  '''package-lock\.json$''',
+]
+regexes = [
+  '''ci-jwt-secret''',
+  '''ci-webhook-secret''',
+  '''postgres_ci_password''',
+  '''magnus-local-session''',
+  '''magnus-local-webhook''',
+]
