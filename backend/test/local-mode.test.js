@@ -326,3 +326,23 @@ test('health endpoint exposes demoLight and feature flags', async () => {
   assert.equal(payload.features.githubOAuth, false);
   assert.equal(payload.features.containerTelemetry, false);
 });
+
+test('health endpoint returns 503 degraded when Redis is disconnected', async () => {
+  const controller = load('controllers/healthController.js', {
+    '../repositories/healthRepository': {
+      getDatabaseTime: async () => '2026-01-01T00:00:00Z',
+      pingRedis: async () => { throw new Error('ECONNREFUSED'); },
+    },
+    '../config/env': { DEMO_LIGHT: true },
+  });
+  let statusCode = 200;
+  let payload;
+  await controller.getHealth({}, {
+    status(code) { statusCode = code; return this; },
+    json(data) { payload = data; },
+  });
+  assert.equal(statusCode, 503);
+  assert.equal(payload.status, 'degraded');
+  assert.equal(payload.database, 'connected');
+  assert.equal(payload.redis, 'disconnected');
+});

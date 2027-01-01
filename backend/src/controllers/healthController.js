@@ -5,9 +5,33 @@ class HealthController {
   async getHealth(req, res, next) {
     try {
       const databaseTime = await healthRepository.getDatabaseTime();
+      let redisOk = true;
+      let redisError = null;
+
+      if (typeof healthRepository.pingRedis === 'function') {
+        try {
+          redisOk = await healthRepository.pingRedis();
+        } catch (err) {
+          redisOk = false;
+          redisError = err.message;
+        }
+      }
+
+      if (!redisOk) {
+        return res.status(503).json({
+          status: 'degraded',
+          database: 'connected',
+          redis: 'disconnected',
+          error: redisError || 'Redis ping failed',
+          time: databaseTime,
+          demoLight: Boolean(config.DEMO_LIGHT),
+        });
+      }
+
       res.json({
         status: 'healthy',
         database: 'connected',
+        redis: 'connected',
         time: databaseTime,
         demoLight: Boolean(config.DEMO_LIGHT),
         features: {

@@ -42,16 +42,24 @@ run_e2e() {
   E2E_SUITE="${e2e_suite}" "${PLAYWRIGHT_PY}" "${ROOT_DIR}/testing/e2e/test_e2e_suite.py"
 }
 
+gateway_pid=""
+worker_pid=""
+
 run_full() {
   local test_port="${E2E_PORT:-5098}"
   export E2E_BASE_URL="http://127.0.0.1:${test_port}"
   COVERAGE_FLAG="--experimental-test-coverage"
   REQUIRE_INFRA="true"
 
-  local gateway_pid=""
+  gateway_pid=""
+  worker_pid=""
   cleanup_gateway() {
     trap - EXIT INT TERM
-    if [[ -n "$gateway_pid" ]]; then
+    if [[ -n "${worker_pid:-}" ]]; then
+      kill "$worker_pid" 2>/dev/null || true
+      wait "$worker_pid" 2>/dev/null || true
+    fi
+    if [[ -n "${gateway_pid:-}" ]]; then
       kill "$gateway_pid" 2>/dev/null || true
       wait "$gateway_pid" 2>/dev/null || true
     fi
@@ -67,6 +75,8 @@ run_full() {
 
   PORT="${test_port}" node "${ROOT_DIR}/backend/src/index.js" >/tmp/magnus-e2e-gateway.log 2>&1 &
   gateway_pid="$!"
+  node "${ROOT_DIR}/backend/src/worker.js" >/tmp/magnus-e2e-worker.log 2>&1 &
+  worker_pid="$!"
   for _ in $(seq 1 30); do
     if curl -fsS "${E2E_BASE_URL}/api/health" >/dev/null 2>&1; then
       break
