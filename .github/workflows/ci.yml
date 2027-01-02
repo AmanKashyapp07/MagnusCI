@@ -72,3 +72,30 @@ jobs:
 
       - name: Run bounded concurrency stress tests
         run: bash scripts/test.sh stress
+
+      - name: Run Bruno HMAC API suite
+        run: bash scripts/test.sh api
+
+      - name: Run Playwright E2E suite (Python)
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        run: |
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install chromium --with-deps
+          PORT=5001 node backend/src/index.js > /tmp/magnus-ci-gw.log 2>&1 &
+          GW=$!
+          node backend/src/worker.js > /tmp/magnus-ci-wk.log 2>&1 &
+          WK=$!
+          trap 'kill "$WK" "$GW" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:5001/api/health >/dev/null 2>&1 && break
+            sleep 0.5
+          done
+          E2E_BASE_URL=http://127.0.0.1:5001 E2E_SUITE=all python3 testing/e2e/test_e2e_suite.py
+
+      - name: Upload backend logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: magnus-ci-logs
+          path: /tmp/magnus-ci-*.log
+          retention-days: 7

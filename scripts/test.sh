@@ -36,6 +36,40 @@ run_stress() {
   node --test "${ROOT_DIR}/testing/stress"/*.test.js
 }
 
+run_api() {
+  echo "=== [API] Bruno HMAC Contract Suite ==="
+  local secret="${GITHUB_WEBHOOK_SECRET:-$(grep -E '^GITHUB_WEBHOOK_SECRET=' "${ROOT_DIR}/backend/.env" 2>/dev/null | tail -n1 | cut -d= -f2- || echo 'magnus-local-webhook')}"
+  secret="${secret:-magnus-local-webhook}"
+  local gw_pid=""
+  if ! lsof -ti:5001 >/dev/null 2>&1; then
+    PORT=5001 GITHUB_WEBHOOK_SECRET="${secret}" node "${ROOT_DIR}/backend/src/index.js" >/tmp/magnus-api-gw.log 2>&1 &
+    gw_pid="$!"
+    trap '[[ -n "${gw_pid:-}" ]] && kill "$gw_pid" 2>/dev/null || true' EXIT
+    for _ in $(seq 1 30); do
+      curl -fsS http://127.0.0.1:5001/api/health >/dev/null 2>&1 && break
+      sleep 0.3
+    done
+  fi
+  (cd "${ROOT_DIR}/bruno" && npx --yes @usebruno/cli run --env Local --env-var "webhookSecret=${secret}")
+}
+
+run_load() {
+  echo "=== [LOAD] k6 Webhook Burst ==="
+  local secret="${GITHUB_WEBHOOK_SECRET:-$(grep -E '^GITHUB_WEBHOOK_SECRET=' "${ROOT_DIR}/backend/.env" 2>/dev/null | tail -n1 | cut -d= -f2- || echo 'magnus-local-webhook')}"
+  secret="${secret:-magnus-local-webhook}"
+  local gw_pid=""
+  if ! lsof -ti:5001 >/dev/null 2>&1; then
+    PORT=5001 GITHUB_WEBHOOK_SECRET="${secret}" node "${ROOT_DIR}/backend/src/index.js" >/tmp/magnus-load-gw.log 2>&1 &
+    gw_pid="$!"
+    trap '[[ -n "${gw_pid:-}" ]] && kill "$gw_pid" 2>/dev/null || true' EXIT
+    for _ in $(seq 1 30); do
+      curl -fsS http://127.0.0.1:5001/api/health >/dev/null 2>&1 && break
+      sleep 0.3
+    done
+  fi
+  GITHUB_WEBHOOK_SECRET="${secret}" k6 run "${ROOT_DIR}/k6/webhook-burst.js"
+}
+
 run_e2e() {
   local e2e_suite="${1:-all}"
   echo "=== [E2E] Playwright (${e2e_suite}) against ${E2E_BASE_URL:-http://127.0.0.1:5001} ==="
@@ -94,10 +128,13 @@ case "$SUITE" in
   frontend) run_frontend ;;
   integration) run_integration ;;
   stress) run_stress ;;
+  api) run_api ;;
+  load) run_load ;;
   e2e) run_e2e "all" ;;
   e2e:smoke) run_e2e "smoke" ;;
   e2e:functional) run_e2e "functional" ;;
   e2e:perf) run_e2e "perf" ;;
+  e2e:docker) ENABLE_DOCKER=true run_e2e "docker" ;;
   full) run_full ;;
   all)
     run_unit
@@ -106,7 +143,7 @@ case "$SUITE" in
     run_stress
     ;;
   *)
-    echo "Usage: bash scripts/test.sh [unit|frontend|integration|stress|e2e|e2e:smoke|e2e:functional|e2e:perf|all|full] [--coverage]" >&2
+    echo "Usage: bash scripts/test.sh [unit|frontend|integration|stress|api|load|e2e|e2e:smoke|e2e:functional|e2e:perf|e2e:docker|all|full] [--coverage]" >&2
     exit 1
     ;;
 esac
