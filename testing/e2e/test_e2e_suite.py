@@ -52,7 +52,7 @@ def run_smoke(browser):
         login_demo(page)
         expect(page.get_by_text("Demo Light", exact=True)).to_be_visible(timeout=5000)
         expect(page.get_by_text("DB Online")).to_be_visible(timeout=5000)
-        expect(page.get_by_text("magnus-ci-demo", exact=True)).to_be_visible(timeout=5000)
+        expect(page.get_by_text("magnus-ci-demo", exact=True).first).to_be_visible(timeout=5000)
         assert not errors, f"Uncaught page errors: {errors}"
         print("[PASS] e2e:smoke")
     finally:
