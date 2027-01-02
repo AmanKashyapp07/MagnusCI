@@ -273,11 +273,9 @@ function parseLogsIntoSteps(rawLogs, buildStatus) {
         step.status = 'success';
       } else if (buildStatus === 'RUNNING') {
         step.status = 'running';
-      } else if (buildStatus === 'FAILED' && !isStageCompleted) {
+      } else if (buildStatus === 'FAILED' && !isStageCompleted && step.id.startsWith('stage_')) {
         step.status = 'failed';
-        if (step.id.startsWith('stage_')) {
-          hasUpstreamFailed = true;
-        }
+        hasUpstreamFailed = true;
       } else {
         step.status = 'success';
       }

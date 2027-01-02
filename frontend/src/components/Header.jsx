@@ -46,7 +46,13 @@ export default function Header({ user, dbStatus, demoLight = true, handleLogout,
           </button>
 
           <div className="flex items-center gap-3 bg-[var(--bg-secondary)] border border-[var(--border-subtle)] pl-1.5 pr-3 py-1 rounded-full hover:bg-[var(--bg-hover)] transition-colors cursor-pointer group">
-            <img src={user.avatar_url} alt={user.username} className="w-6 h-6 rounded-full border border-[var(--border-subtle)] group-hover:border-[var(--text-primary)] transition-colors" />
+            {user.avatar_url ? (
+              <img src={user.avatar_url} alt={user.username} className="w-6 h-6 rounded-full border border-[var(--border-subtle)] group-hover:border-[var(--text-primary)] transition-colors" />
+            ) : (
+              <div className="w-6 h-6 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-primary)] flex items-center justify-center text-[11px] font-bold">
+                {(user.username || 'D').charAt(0).toUpperCase()}
+              </div>
+            )}
             <span className="text-xs font-medium text-[var(--text-primary)]">{user.username}</span>
             <button onClick={handleLogout} className="text-[var(--text-secondary)] hover:text-[var(--status-failed)] transition-colors ml-1" title="Logout">
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
