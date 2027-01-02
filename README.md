@@ -107,7 +107,10 @@ Dashboard opens at `http://localhost:5174/ci` (API on `:5001`).
 ```bash
 ./scripts/dev.sh demo            # Queue a 4-stage local pipeline (add --fail to test failure propagation)
 ./scripts/dev.sh trigger         # Send a signed raw-body HMAC webhook to the local API
-npm test                         # 24 / 24 backend regression tests
+bash scripts/test.sh full        # 46 / 46 Node tests + lint/build + 5/5 Playwright E2E (zero-error guard)
+bash scripts/test.sh api         # 17 / 17 Bruno HMAC requests (auto-reads GITHUB_WEBHOOK_SECRET)
+bash scripts/test.sh load        # k6 webhook burst (1,109/1,109 HTTP 202, p95 8.61 ms)
+bash scripts/test.sh e2e:docker  # Real Docker-backed alpine:latest E2E lane
 ./scripts/benchmark-update.sh    # Re-runs all 7 benchmarks & syncs verified snapshot
 ```
 
@@ -121,7 +124,7 @@ npm test                         # 24 / 24 backend regression tests
 | **Frontend** | React 19, JavaScript, Tailwind CSS, Vite, Socket.IO client |
 | **Backend** | Node.js 22, Express 5, CommonJS, BullMQ, Redis 7+, PostgreSQL 14+ (`5` tables) |
 | **Execution** | Docker Engine API (`dockerode`), `alpine:latest` stages, `/tmp` scratch workspaces |
-| **Verification** | `node --test` (`42 / 42` passing: backend, unit, frontend & live PG/Redis/BullMQ integration) |
+| **Verification** | `node --test` (`46 / 46` passing w/ coverage & contract tests), Python Playwright (`5 / 5` E2E w/ zero-error guard), Bruno (`17 / 17` HMAC), `k6` webhook burst (`p95 8.61 ms`), Toxiproxy chaos overlay |
 
 | Subsystem | Metric | Baseline | Measured *(Dec 29, 2026)* | Gain |
 | :--- | :--- | :--- | :--- | :--- |
