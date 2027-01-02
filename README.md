@@ -102,7 +102,7 @@ Clear scope beats inflated claims. Here is exactly what MagnusCI v1 implements a
 ./scripts/interview-preflight.sh --fix-ports --start   # Checks Docker/PG/Redis, seeds demo repo & launches stack
 ```
 
-Dashboard opens at `http://localhost:5173/ci` (API on `:5001`).
+Dashboard opens at `http://localhost:5174/ci` (API on `:5001`).
 
 ```bash
 ./scripts/dev.sh demo            # Queue a 4-stage local pipeline (add --fail to test failure propagation)

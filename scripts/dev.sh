@@ -38,7 +38,7 @@ fi
 
 API_PORT=$(grep -E '^PORT=' "${BACKEND_DIR}/.env" 2>/dev/null | tail -n1 | cut -d= -f2- || true)
 API_PORT="${API_PORT:-5001}"
-for task_port in "${API_PORT}" 5173; do
+for task_port in "${API_PORT}" 5174; do
   if lsof -nP -iTCP:"${task_port}" -sTCP:LISTEN >/dev/null 2>&1; then
     echo "Port ${task_port} is in use. Stop that process before starting this demo." >&2
     exit 1
@@ -71,7 +71,7 @@ PIDS+=("$!")
 PIDS+=("$!")
 
 echo 'Dashboard: http://localhost:5001/ci/'
-echo 'Development dashboard: http://localhost:5173/ci/'
+echo 'Development dashboard: http://localhost:5174/ci/'
 echo 'Use Interviewer Demo Access, then Run on magnus-ci-demo.'
 echo 'Or run npm run demo / npm run demo:fail / npm run trigger in another terminal.'
 echo 'Press Ctrl+C to stop the demo.'

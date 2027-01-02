@@ -11,6 +11,6 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   base: '/ci/',
   // Bind the development and preview servers to the local machine.
-  server: { host: '127.0.0.1', port: 5173, strictPort: true, proxy },
-  preview: { host: '127.0.0.1', port: 5173, strictPort: true, proxy },
+  server: { host: '127.0.0.1', port: 5174, strictPort: true, proxy },
+  preview: { host: '127.0.0.1', port: 5174, strictPort: true, proxy },
 })

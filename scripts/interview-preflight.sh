@@ -15,7 +15,7 @@ for arg in "$@"; do
     --start) START_STACK=true ;;
     --help|-h)
       echo "Usage: bash scripts/interview-preflight.sh [--fix-ports] [--start]"
-      echo "  --fix-ports   Terminate stale listeners on ports 5001 and 5173"
+      echo "  --fix-ports   Terminate stale listeners on ports 5001 and 5174"
       echo "  --start       Launch API, worker, and Vite after preflight passes"
       exit 0
       ;;
@@ -59,7 +59,7 @@ PG_PORT="${PG_PORT_VAL:-5432}"
 pass "Backend and frontend node_modules present"
 
 # 4. Ports
-for task_port in "${API_PORT}" 5173; do
+for task_port in "${API_PORT}" 5174; do
   pids="$(lsof -nP -iTCP:"${task_port}" -sTCP:LISTEN -t 2>/dev/null || true)"
   if [[ -n "$pids" ]]; then
     if [[ "$FIX_PORTS" == "true" ]]; then

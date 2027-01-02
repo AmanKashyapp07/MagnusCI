@@ -4,7 +4,7 @@ React/Vite dashboard for the localhost interview demo. Use `npm start` at reposi
 
 ```sh
 npm ci
-npm run dev       # http://127.0.0.1:5173/ci/
+npm run dev       # http://127.0.0.1:5174/ci/
 npm run build     # local dashboard bundle served by the API at /ci/
 npm run preview   # local preview with API/socket/static-output proxies
 npm run lint
